@@ -120,7 +120,7 @@ długość} -- liczba genów (punktów pośrednich ścieżki) również podlega 
 Funkcja celu jest głównym źródłem oceny osobnika, ale selekcja wymaga
 \emph{funkcji przystosowania} $f(x)\ge 0$, rosnącej dla lepszych osobników.
 W zadaniu minimalizacji funkcji kosztu $u(x)$ warunek ten nie jest spełniony,
-dlatego koszt trzeba przekształcić. Wykład podaje przekształcenie
+dlatego koszt trzeba przekształcić. Klasyczne przekształcenie to
 \begin{equation}
   f(x)=C_{\max}-u(x),
 \end{equation}
@@ -144,7 +144,7 @@ względnemu przystosowaniu:
 Wyznacza się dystrybuantę $q(x_i)=\sum_{j\le i}p_s(x_j)$, a następnie $N$-krotnie
 losuje $r\in[0,1]$ i wybiera pierwszego osobnika, dla którego $r\le q(x_i)$
 (losowanie ze zwracaniem). Oczekiwana liczba kopii osobnika w puli rodzicielskiej
-to $e(x_i)=N\,p_s(x_i)$. Przykład z wykładu:
+to $e(x_i)=N\,p_s(x_i)$. Przykład:
 $f(x_1,x_2,x_3)=1300-x_1^2-x_2^2-x_3^2$, populacja czterech osobników.
 
 \begin{table}[H]
@@ -159,7 +159,7 @@ Lp. & fenotyp & $f(x_i)$ & $p_s(x_i)$ & $q(x_i)$ & oczekiwana liczba kopii $e(x_
 4 & $[4\;2\;8]^T$ & 1216 & 0,3934 & 1,0000 & 1,5736 \\
 \bottomrule
 \end{tabular}
-\caption{Przykład selekcji proporcjonalnej z wykładu ($\sum f=3091$, $N=4$).}
+\caption{Przykład selekcji proporcjonalnej ($\sum f=3091$, $N=4$).}
 \end{table}
 
 Ruletka zależy od skali przystosowania: gdy różnice wartości $f$ są małe,
@@ -207,7 +207,7 @@ najlepsze osobniki są zachowywane w kolejnym pokoleniu, więc najlepsza
 znaleziona wartość funkcji celu nie może się pogorszyć. W projekcie połączono
 oba mechanizmy: potomkowie zastępują całą populację, ale kilka najlepszych
 osobników starej populacji (elita) zajmuje miejsce najgorszych potomków.
-Wykład zwraca uwagę, że strategia elitarna może powodować \emph{przedwczesną
+Strategia elitarna może jednak powodować \emph{przedwczesną
 zbieżność}, gdy elita zdominuje populację.
 
 %--------------------------------------------------------------------
@@ -239,13 +239,13 @@ zero-jedynkowa, co daje ciągłą miarę błędu, po której algorytm może się
 
 \subsection{Dobór wariantu AG do zadania}
 
-Tabela~\ref{tab:warianty} zestawia warianty z wykładu z wyborami w projekcie.
+Tabela~\ref{tab:warianty} zestawia warianty klasyczne z wyborami w projekcie.
 
 \begin{table}[H]
 \centering\small
 \begin{tabular}{@{}p{3.0cm}p{5.4cm}p{6.6cm}@{}}
 \toprule
-Element & Wariant z wykładu & Użyty w projekcie \\
+Element & Wariant klasyczny & Użyty w projekcie \\
 \midrule
 Kodowanie & binarne, kod Graya & punkty po $2\times10$ bitów, \emph{zmienna długość} $0\ldots k_{\max}$ \\
 Przystosowanie & $f=C_{\max}-u$ & $f=1/(1+F)$ \\
@@ -256,7 +256,7 @@ Podstawienie & reprodukcja częściowa, elitaryzm & potomkowie zastępują popul
 Skalowanie, niszowanie & opisane & niestosowane \\
 \bottomrule
 \end{tabular}
-\caption{Warianty AG z wykładu i ich wybór w projekcie.}
+\caption{Klasyczne warianty AG i ich wybór w projekcie.}
 \label{tab:warianty}
 \end{table}
 
@@ -302,7 +302,7 @@ tańszy niż przejście przez ścianę. Ścieżka bez kolizji ma $C=0$, czyli $F
 Jest to metoda kar zewnętrznych: ograniczenie (unikanie przeszkód) włączono do
 funkcji celu.
 
-Zamiast $f=C_{\max}-u$ z wykładu zastosowano $f(P)=1/(1+F(P))\in(0,1]$. Nie
+Zamiast klasycznego $f=C_{\max}-u$ zastosowano $f(P)=1/(1+F(P))\in(0,1]$. Nie
 zależy ono od bieżącej populacji (nie trzeba wyznaczać $C_{\max}$), jest zawsze
 dodatnie i rośnie dla lepszych osobników. Wadą jest ściskanie różnic: przy
 $F\approx 380$ przystosowanie wynosi $\approx 0{,}0026$, a przy $F\approx 64$
@@ -339,7 +339,7 @@ Części 2 i 3 sprawiają, że ewoluuje także \emph{długość} chromosomu.
 \paragraph{Podstawienie i elitaryzm.} Potomkowie są oceniani i zastępują całą
 populację (reprodukcja pełna), z wyjątkiem \texttt{elite} $=2$ najlepszych
 osobników \emph{starej} populacji, którzy nadpisują dwóch najgorszych potomków.
-Jest to wariant elitaryzmu prostszy niż w wykładzie (tam sortuje się łącznie
+Jest to wariant elitaryzmu prostszy niż klasyczny (w którym sortuje się łącznie
 rodziców i potomków i wybiera $N$ najlepszych). Dzięki niemu najlepsze znalezione
 rozwiązanie nigdy się nie pogarsza. Algorytm kończy się po zadanej liczbie
 pokoleń (w eksperymentach 300).
@@ -714,7 +714,6 @@ pozostałych i AG znajduje go niezawodnie.
 
 %--------------------------------------------------------------------
 \begin{thebibliography}{9}
-\bibitem{wyklad} T.~Białaszewski, \emph{Algorytmy genetyczne (AG)}, materiały do wykładu, 2026 (plik \texttt{AG\_wyklad\_2026.pdf}).
 \bibitem{goldberg} D.~E.~Goldberg, \emph{Genetic Algorithms in Search, Optimization, and Machine Learning}, Addison-Wesley, 1989.
 \bibitem{michalewicz} Z.~Michalewicz, \emph{Genetic Algorithms + Data Structures = Evolution Programs}, Springer, 1996.
 \end{thebibliography}
