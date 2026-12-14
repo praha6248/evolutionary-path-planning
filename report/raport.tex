@@ -659,7 +659,7 @@ przeszkody, więc $62{,}16$ jest kresem dolnym. A* jest deterministyczny i szybk
 ale ruch tylko w 8 kierunkach daje trasę o $8{,}8\,\%$ dłuższą od optimum.
 
 %--------------------------------------------------------------------
-\subsection{Trudniejsze mapy}
+\subsection{Pozostałe mapy}
 
 Przygotowano pięć dodatkowych map $60\times40$ (skrypty
 \texttt{report/make\_maps.py} i \texttt{make\_mazes.py}): \texttt{map2} -- slalom
@@ -713,67 +713,6 @@ $83{,}2$ jest o $11\,\%$ dłuższa od optimum, czyli populacja często zbiega do
 gorszego wariantu i już go nie opuszcza. Mocniejsza konfiguracja poprawia medianę
 do $78{,}0$. Na \texttt{map5} najkrótszy korytarz jest wyraźnie lepszy od
 pozostałych i AG znajduje go niezawodnie.
-
-\paragraph{Porównanie z kodowaniem zmiennopozycyjnym.} Wcześniejsza wersja
-programu używała genów rzeczywistych i mutacji gaussowskiej
-($p_m=0{,}1$, $\sigma=2$). Odsetek przebiegów bez kolizji w konfiguracji
-bazowej przedstawia tabela~\ref{tab:kodowanie}.
-
-\begin{table}[H]
-\centering\small
-\begin{tabular}{@{}lrrrr@{}}
-\toprule
-Kodowanie & \texttt{map1} & \texttt{map2} & \texttt{map3} & \texttt{map4} \\
-\midrule
-zmiennopozycyjne & 83,3\,\% & 0\,\%   & 0\,\%  & 83,3\,\% \\
-Graya            & 100\,\%  & 3,3\,\% & 10\,\% & 86,7\,\% \\
-\bottomrule
-\end{tabular}
-\caption{Odsetek przebiegów bez kolizji (30 uruchomień) dla obu kodowań.}
-\label{tab:kodowanie}
-\end{table}
-
-Kodowanie Graya dało nie gorsze wyniki na wszystkich czterech mapach.
-Prawdopodobną przyczyną są skoki wywoływane negacją starszych bitów, które
-pozwalają opuścić minimum lokalne; mutacja gaussowska zmienia położenie punktu
-tylko o kilka komórek. Zmieniono jednocześnie kodowanie, mutację i krzyżowanie,
-więc porównanie nie rozdziela ich wpływu.
-
-\paragraph{Porównanie krzyżowania jedno- i dwupunktowego} (oba z kodem Graya)
-przedstawia tabela~\ref{tab:krzyz}.
-
-\begin{table}[H]
-\centering\small
-\begin{tabular}{@{}llrrrr@{}}
-\toprule
-Konfiguracja & krzyżowanie & \texttt{map1} & \texttt{map2} & \texttt{map3} & \texttt{map4} \\
-\midrule
-bazowa     & jednopunktowe & 100\,\% & 3,3\,\%  & 16,7\,\% & 96,7\,\% \\
-bazowa     & dwupunktowe   & 100\,\% & 3,3\,\%  & 10\,\%   & 86,7\,\% \\
-mocniejsza & jednopunktowe & 100\,\% & 60\,\%   & 40\,\%   & 100\,\%  \\
-mocniejsza & dwupunktowe   & 100\,\% & 46,7\,\% & 46,7\,\% & 100\,\%  \\
-\bottomrule
-\end{tabular}
-\caption{Odsetek przebiegów bez kolizji (30 uruchomień).}
-\label{tab:krzyz}
-\end{table}
-
-Krzyżowanie dwupunktowe nie poprawiło wyników. Różnice są na poziomie kilku
-przebiegów z 30, więc nie można też stwierdzić, że jest wyraźnie gorsze.
-
-\subsection{Ograniczenia wyników}
-
-\begin{itemize}
-  \item Analizę parametrów wykonano tylko na \texttt{map1}; na trudniejszych
-        mapach wpływ parametrów może być inny.
-  \item Seria 30 przebiegów daje ograniczoną dokładność; nie przeprowadzono
-        testów istotności statystycznej, więc małe różnice (np. między różnymi
-        $p_m$) uznajemy za nierozstrzygnięte.
-  \item Parametry zmieniano pojedynczo względem konfiguracji bazowej, nie
-        badano interakcji między nimi.
-  \item Kolizje sprawdza się przez próbkowanie co $0{,}1$ komórki, więc ścieżka
-        może minimalnie ściąć narożnik i wypaść o ułamek poniżej optimum.
-\end{itemize}
 
 %--------------------------------------------------------------------
 \section{Wnioski}
