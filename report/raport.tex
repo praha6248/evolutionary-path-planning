@@ -174,11 +174,10 @@ oraz wymiany materiału genetycznego w każdej parze, która zachodzi z
 prawdopodobieństwem $p_c\in[0{,}6;\,1]$. W krzyżowaniu \textbf{dwupunktowym}
 (odmiana wielopunktowego) chromosomy tnie się w dwóch miejscach i zamienia
 środkowe fragmenty, np. dla cięć za 4. i 9. bitem:
-\[
-  v_r=[0100\,11110\,0100111]^T,\; v_s=[0100\,00011\,0000000]^T
-  \;\Rightarrow\;
-  v_r'=[0100\,00011\,0100111]^T,\; v_s'=[0100\,11110\,0000000]^T.
-\]
+\begin{align*}
+  &\text{rodzice:}  & v_r&=[0100\,11110\,0100111]^T, & v_s&=[0100\,00011\,0000000]^T,\\
+  &\text{potomkowie:} & v_r'&=[0100\,00011\,0100111]^T, & v_s'&=[0100\,11110\,0000000]^T.
+\end{align*}
 Ponieważ w projekcie chromosomy mają różną długość, geny, w których następują
 cięcia, losuje się osobno w każdym rodzicu, ale numery bitów wewnątrz genów są
 wspólne, więc potomkowie mają całkowitą liczbę genów.
