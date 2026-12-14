@@ -67,7 +67,7 @@ def main():
     ax.plot(hist["generation"], hist["mean"], label="sredni")
     ax.set_yscale("log")
     ax.set_xlabel("pokolenie")
-    ax.set_ylabel("funkcja celu (mniej = lepiej)")
+    ax.set_ylabel("funkcja celu")
     ax.grid(alpha=0.3)
     ax.legend()
     ax.set_title("Zbieznosc")

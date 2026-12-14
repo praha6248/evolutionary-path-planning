@@ -376,8 +376,7 @@ funkcja celu, \texttt{src/map.cpp} -- mapa i kolizje). Bibliotekę udostępniono
 w \textbf{Pythonie} przez \textbf{pybind11}; w Pythonie (\texttt{numpy},
 \texttt{matplotlib}) przeprowadzono serie eksperymentów i wykonano wykresy.
 Do budowania użyto CMake. Gen to liczba \texttt{std::uint64\_t} przechowująca
-$2m$ bitów, osobnik -- wektor genów, a populacja -- wektor osobników; generator
-\texttt{std::mt19937} z zadanym ziarnem zapewnia powtarzalność wyników. Poniżej
+$2m$ bitów, osobnik -- wektor genów, a populacja -- wektor osobników. Poniżej
 najważniejsze fragmenty kodu (skrócone, z komentarzami).
 
 \paragraph{Kodowanie i dekodowanie Graya.}
@@ -498,8 +497,7 @@ for g in range(1, generations + 1):          # warunek stopu: 300 pokolen
 \section{Wyniki}
 
 Wszystkie eksperymenty wykonano na mapie \texttt{map1.txt} z ustawieniami:
-300 pokoleń, \texttt{max\_path} $=8$, ziarno $1$ dla pojedynczego przebiegu,
-ziarna $0,\ldots,29$ dla serii.
+300 pokoleń, \texttt{max\_path} $=8$.
 
 \subsection{Pojedyncze uruchomienie}
 
@@ -512,7 +510,7 @@ drugiej i zmierza do celu.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.64\textwidth]{img/best_path.png}
-\caption{Najlepsza ścieżka po 300 pokoleniach (ziarno 1): $F=64{,}01$, bez kolizji.
+\caption{Najlepsza ścieżka po 300 pokoleniach: $F=64{,}01$, bez kolizji.
 Czarne pola to przeszkody.}
 \label{fig:best}
 \end{figure}
@@ -529,7 +527,7 @@ więc w każdym pokoleniu część potomków jest wyraźnie gorsza.
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.70\textwidth]{img/convergence.png}
-\caption{Zbieżność algorytmu (ziarno 1): najlepsza i średnia wartość funkcji celu
+\caption{Zbieżność algorytmu: najlepsza i średnia wartość funkcji celu
 w populacji, skala logarytmiczna.}
 \label{fig:conv}
 \end{figure}
@@ -550,10 +548,7 @@ czerwona gwiazdka: cel.}
 \end{figure}
 
 \subsection{Seria 30 niezależnych uruchomień}
-
-Algorytm jest losowy, więc pojedynczy przebieg niewiele mówi o jego jakości.
-Dlatego dla każdego zestawu parametrów wykonano serię 30 uruchomień z ziarnami
-$0,\ldots,29$ i zapisano wartość funkcji celu najlepszego osobnika po 300
+Dlatego dla każdego zestawu parametrów wykonano serię 30 uruchomień i zapisano wartość funkcji celu najlepszego osobnika po 300
 pokoleniach. Tabela~\ref{tab:serie} podaje: najlepszy, medianę, średnią i
 najgorszy wynik, odchylenie standardowe, odsetek przebiegów, w których
 najlepsza ścieżka nie ma kolizji, oraz średni czas jednego uruchomienia.
@@ -592,7 +587,7 @@ a $65{,}3$.
 \paragraph{Prawdopodobieństwo mutacji.} Przy $p_m=0{,}005$ (średnio mniej niż
 jeden zmieniony bit na osobnika) pojawia się przebieg utykający w minimum
 lokalnym (najgorszy wynik $352{,}7$, $90\,\%$ bez kolizji). W zakresie
-$0{,}01$--$0{,}08$ różnice są małe w porównaniu z rozrzutem między ziarnami.
+$0{,}01$--$0{,}08$ różnice są małe w porównaniu z rozrzutem między przebiegami.
 
 \paragraph{Liczba bitów.} Dla $m=8$ rozdzielczość jest czterokrotnie gorsza i
 mediana rośnie nieznacznie ($64{,}44$ wobec $64{,}10$).
@@ -608,7 +603,7 @@ bitu.
 \paragraph{Krzyżowanie.} Wyłączenie krzyżowania ($p_c=0$) nie pogarsza wyników na
 tej mapie (mediana $63{,}99$ wobec $64{,}10$). O skuteczności decydują tu mutacja
 i selekcja z elitą. Wcześniejsza wersja z krzyżowaniem jednopunktowym dawała
-podobne wyniki (tab.~\ref{tab:krzyz}); krzyżowanie na bitach skleja geny bez
+podobne wyniki; krzyżowanie na bitach skleja geny bez
 względu na ich położenie na mapie.
 
 \paragraph{Kara za kolizję.} Dla $\lambda=10$ tylko $83{,}3\,\%$ przebiegów daje
@@ -623,30 +618,12 @@ wyznaczyć dokładnie: budujemy \emph{graf widoczności} (start, cel i narożnik
 przeszkód; krawędź istnieje, gdy odcinek nie przechodzi przez wnętrze
 przeszkody) i szukamy w nim najkrótszej drogi algorytmem Dijkstry. Dla
 porównania z inną klasyczną metodą użyto też algorytmu A* na siatce komórek z
-8-sąsiedztwem (ruchy poziome, pionowe i ukośne). Obliczenia wykonuje skrypt
-\texttt{report/optimum.py}.
-
-\begin{table}[H]
-\centering\small
-\begin{tabular}{@{}lrr@{}}
-\toprule
-Metoda & Długość ścieżki & Różnica względem optimum \\
-\midrule
-Graf widoczności + Dijkstra (optimum) & $62{,}16$ & -- \\
-AG, najlepszy wynik serii bazowej & $63{,}05$ & $+1{,}4\,\%$ \\
-AG, mediana serii bazowej & $64{,}10$ & $+3{,}1\,\%$ \\
-AG, pojedynczy przebieg (ziarno 1) & $64{,}01$ & $+3{,}0\,\%$ \\
-A*, siatka 8-sąsiedztwa & $67{,}60$ & $+8{,}8\,\%$ \\
-\bottomrule
-\end{tabular}
-\caption{Porównanie długości ścieżek bezkolizyjnych.}
-\label{tab:opt}
-\end{table}
+8-sąsiedztwem (ruchy poziome, pionowe i ukośne).
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.62\textwidth]{img/optimum.png}
-\caption{Ścieżka optymalna (graf widoczności), ścieżka AG (ziarno 1) i ścieżka A*
+\caption{Ścieżka optymalna (graf widoczności), ścieżka AG i ścieżka A*
 na siatce.}
 \label{fig:opt}
 \end{figure}
@@ -659,7 +636,7 @@ przeszkody, więc $62{,}16$ jest kresem dolnym. A* jest deterministyczny i szybk
 ale ruch tylko w 8 kierunkach daje trasę o $8{,}8\,\%$ dłuższą od optimum.
 
 %--------------------------------------------------------------------
-\subsection{Pozostałe mapy}
+\subsection{Porównanie wszystkich map}
 
 Przygotowano pięć dodatkowych map $60\times40$ (skrypty
 \texttt{report/make\_maps.py} i \texttt{make\_mazes.py}): \texttt{map2} -- slalom
@@ -732,13 +709,8 @@ pozostałych i AG znajduje go niezawodnie.
         (\texttt{map2} i \texttt{map3}: $46{,}7\,\%$ nawet w mocniejszej
         konfiguracji).
   \item Gdy dróg jest kilka (\texttt{map6}), ścieżka bez kolizji powstaje niemal
-        zawsze, ale często nie jest to droga najkrótsza.
+        zawsze.
 \end{enumerate}
-
-\paragraph{Możliwe rozszerzenia.} Krzyżowanie przestrzenne (cięcie obu ścieżek w
-tym samym miejscu mapy), selekcja turniejowa lub rangowa zamiast ruletki,
-niszowanie utrzymujące kilka alternatywnych korytarzy, adaptacyjna kara za
-kolizje i wygładzanie ścieżki po zakończeniu algorytmu.
 
 %--------------------------------------------------------------------
 \begin{thebibliography}{9}

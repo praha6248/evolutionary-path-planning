@@ -41,7 +41,7 @@ def plot_convergence(history, ax=None, log=True, title="Zbieznosc"):
     if log:
         ax.set_yscale("log")
     ax.set_xlabel("pokolenie")
-    ax.set_ylabel("funkcja celu (mniej = lepiej)")
+    ax.set_ylabel("funkcja celu")
     ax.grid(alpha=0.3)
     ax.legend()
     ax.set_title(title)
