@@ -30,6 +30,8 @@
   basicstyle=\ttfamily\footnotesize,
   breaklines=true,
   frame=single,
+  xleftmargin=3.4pt,
+  xrightmargin=3.4pt,
   backgroundcolor=\color{gray!6},
   columns=fullflexible,
   keepspaces=true,
@@ -378,7 +380,8 @@ Do budowania użyto CMake. Gen to liczba \texttt{std::uint64\_t} przechowująca
 $2m$ bitów, osobnik -- wektor genów, a populacja -- wektor osobników. Poniżej
 najważniejsze fragmenty kodu (skrócone, z komentarzami).
 
-\paragraph{Kodowanie i dekodowanie Graya.}
+\medskip\noindent\begin{minipage}{\linewidth}
+\paragraph{Kodowanie i dekodowanie Graya.}\leavevmode\par
 \begin{lstlisting}[language=C++]
 uint64_t to_gray(uint64_t n) { return n ^ (n >> 1); }
 uint64_t from_gray(uint64_t g) {
@@ -393,8 +396,10 @@ Point Population::decode(Gene gene) const {          // genotyp -> fenotyp
                  (map.get_height() - 1e-6) * iy / max_int);
 }
 \end{lstlisting}
+\end{minipage}\par\medskip
 
-\paragraph{Funkcja celu i przystosowanie.}
+\medskip\noindent\begin{minipage}{\linewidth}
+\paragraph{Funkcja celu i przystosowanie.}\leavevmode\par
 \begin{lstlisting}[language=C++]
 double Goal_function::value() {             // F = L + lambda * C
     return length() + penalty * collision();
@@ -412,8 +417,10 @@ void Population::evaluate(const std::vector<Chromosome> &group,
     }
 }
 \end{lstlisting}
+\end{minipage}\par\medskip
 
-\paragraph{Selekcja ruletkowa.}
+\medskip\noindent\begin{minipage}{\linewidth}
+\paragraph{Selekcja ruletkowa.}\leavevmode\par
 \begin{lstlisting}[language=C++]
 std::vector<Chromosome> Population::selection() {
     double total = std::accumulate(fitness.begin(), fitness.end(), 0.0);
@@ -430,8 +437,10 @@ std::vector<Chromosome> Population::selection() {
     return parents;
 }
 \end{lstlisting}
+\end{minipage}\par\medskip
 
-\paragraph{Krzyżowanie dwupunktowe na łańcuchu bitów.}
+\medskip\noindent\begin{minipage}{\linewidth}
+\paragraph{Krzyżowanie dwupunktowe na łańcuchu bitów.}\leavevmode\par
 \begin{lstlisting}[language=C++]
 int len = 2 * params.bits;                             // bitow w genie
 int g1 = random_gen(n1), g2 = random_gen(n1);          // geny ciecia w rodzicu 1
@@ -448,8 +457,10 @@ int p2 = h1 * len + b1, q2 = h2 * len + b2;
 child1 = to_genes(splice(x, p1, q1, y, p2, q2));
 child2 = to_genes(splice(y, p2, q2, x, p1, q1));
 \end{lstlisting}
+\end{minipage}\par\medskip
 
-\paragraph{Mutacja: negacja bitów, wstawienie i usunięcie punktu.}
+\medskip\noindent\begin{minipage}{\linewidth}
+\paragraph{Mutacja: negacja bitów, wstawienie i usunięcie punktu.}\leavevmode\par
 \begin{lstlisting}[language=C++]
 for (Gene &g : individual)
     for (int k = 0; k < 2 * params.bits; k++)     // kazdy bit z prawd. p_m
@@ -464,8 +475,10 @@ if ((int)individual.size() < max_path && random_real(0, 1) < params.insert_prob)
 if (!individual.empty() && random_real(0, 1) < params.delete_prob)
     individual.erase(individual.begin() + random_gen(individual.size() - 1));
 \end{lstlisting}
+\end{minipage}\par\medskip
 
-\paragraph{Podstawienie z elitą i jedno pokolenie.}
+\medskip\noindent\begin{minipage}{\linewidth}
+\paragraph{Podstawienie z elitą i jedno pokolenie.}\leavevmode\par
 \begin{lstlisting}[language=C++]
 void Population::replacement(std::vector<Chromosome> &offspring) {
     evaluate(offspring, off_values, off_fitness);
@@ -481,6 +494,7 @@ void Population::next_generation() {
     replacement(offspring);                           // ocena i podstawienie
 }
 \end{lstlisting}
+\end{minipage}\par\medskip
 
 \paragraph{Uruchomienie z Pythona.} Warunkiem zakończenia jest liczba pokoleń;
 po każdym pokoleniu zapisywana jest najlepsza i średnia wartość funkcji celu:
