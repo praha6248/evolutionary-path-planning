@@ -1,5 +1,5 @@
 # Fdb version 4
-["pdflatex"] 1797243147.8159 "raport.tex" "raport.pdf" "raport" 1797243152.63717 0
+["pdflatex"] 1797243686.21077 "raport.tex" "raport.pdf" "raport" 1797243690.87799 2
   "C:/Users/ktocz/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map" 1795180714.48985 512879 e83b232b9b2cadadcb25b066cb9ac17e ""
   "C:/Users/ktocz/AppData/Local/MiKTeX/miktex/data/le/pdftex/pdflatex.fmt" 1774861984.43305 13333849 2e02f0340c861a837aa6e54ebaaceb3b ""
   "C:/Users/ktocz/AppData/Local/Programs/MiKTeX/fonts/enc/dvips/lm/lm-ec.enc" 1256929440 2375 baa924870cfb487815765f9094cf3728 ""
@@ -218,12 +218,12 @@
   "C:/Users/ktocz/AppData/Local/Programs/MiKTeX/tex/latex/xcolor/xcolor.sty" 1729265222 55384 b454dec21c2d9f45ec0b793f0995b992 ""
   "img/best_path.png" 1797242239.36608 44375 bf34043541dc0e57031b45c5c85c06af ""
   "img/convergence.png" 1797242239.38401 58938 b0e12bbc91e09cf657d4be852f6181a0 ""
-  "img/maps.png" 1797243087.20486 187019 94d6327e1da9a1c997c0b60155142704 ""
+  "img/maps.png" 1797243666.73877 173742 1604b56c25fb55b2bab5fca3d8a8a42b ""
   "img/optimum.png" 1797242676.09782 48932 53f1c2c9c7c3964c8e989e3608ac1b92 ""
   "img/snapshots.png" 1797242239.40136 1407622 59bfbf4f2badcb7da09e43919f11d4e3 ""
-  "raport.aux" 1797243151.18878 10952 b18be18fadc8b8974b0cb6b2552010b5 "pdflatex"
-  "raport.out" 1797243151.21011 4095 b56902131dc1ba20b0542b07c98df309 "pdflatex"
-  "raport.tex" 1797243136.72062 39300 8532631aea2590166c460082efa48d13 ""
+  "raport.aux" 1797243689.71919 10952 b18be18fadc8b8974b0cb6b2552010b5 "pdflatex"
+  "raport.out" 1797243689.73203 4095 b56902131dc1ba20b0542b07c98df309 "pdflatex"
+  "raport.tex" 1797243683.76577 39818 99953cacf0007d4948c97e424515acd2 ""
   (generated)
   "raport.aux"
   "raport.log"

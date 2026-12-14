@@ -666,8 +666,12 @@ Przygotowano pięć dodatkowych map $60\times40$ (skrypty
 z czterech ścian (optimum wymaga 8 punktów, czyli całego limitu $k_{\max}$),
 \texttt{map3} -- trzy pełne ściany z otworami o szerokości 3 komórek,
 \texttt{map4} -- pułapka w kształcie U, \texttt{map5} i \texttt{map6} --
-labirynty $4\times3$ i $6\times4$ pola z pętlami, czyli z kilkoma możliwymi
-drogami. Na każdej wykonano po 30 uruchomień w konfiguracji bazowej ($N=100$,
+labirynty z kilkoma drogami (\texttt{make\_mazes.py}). W \texttt{map5} dwie
+przegrody tworzą trzy osobne korytarze ze slalomem, o najkrótszych ścieżkach
+długości $53{,}9$ (środkowy), $65{,}0$ (górny) i $69{,}6$ (dolny). W
+\texttt{map6} trzy ściany mają po dwoje drzwi, co daje $2^3=8$ dróg o długościach
+od $74{,}8$ do $106{,}5$.
+Na każdej wykonano po 30 uruchomień w konfiguracji bazowej ($N=100$,
 300 pokoleń, $k_{\max}=8$) i mocniejszej ($N=300$, 1000 pokoleń, $k_{\max}=16$).
 
 \begin{table}[H]
@@ -683,8 +687,8 @@ Mapa & optimum & A* & bez kolizji & mediana & bez kolizji & mediana & najlepszy 
 \texttt{map2} & 102,21 & 115,33 & 3,3\,\%  & 123,88 & 46,7\,\% & 117,01 & 114,06 \\
 \texttt{map3} &  83,98 &  92,40 & 10\,\%   &  88,58 & 46,7\,\% &  87,88 &  85,30 \\
 \texttt{map4} &  59,13 &  60,94 & 86,7\,\% &  59,24 & 100\,\%  &  59,16 &  59,13 \\
-\texttt{map5} &  75,01 &  79,98 & 100\,\%  &  76,43 & 100\,\%  &  76,27 &  75,73 \\
-\texttt{map6} & 101,36 & 111,60 & 3,3\,\%  & 109,03 & 3,3\,\%  & 104,89 & 104,89 \\
+\texttt{map5} &  53,88 &  57,14 & 100\,\%  &  53,99 & 100\,\%  &  53,97 &  53,93 \\
+\texttt{map6} &  74,85 &  81,01 & 93,3\,\% &  83,15 & 100\,\%  &  78,02 &  75,23 \\
 \bottomrule
 \end{tabular}
 \caption{Wyniki na sześciu mapach. Mediana i najlepszy wynik dotyczą tylko
@@ -699,15 +703,16 @@ przebiegów bez kolizji.}
 \label{fig:maps}
 \end{figure}
 
-O trudności decyduje liczba przeszkód, które trzeba ominąć \emph{jednocześnie}.
-Na \texttt{map2}, \texttt{map3} i \texttt{map6} ścieżka częściowo poprawna jest
-niewiele lepsza od błędnej w oczach ruletki, a właściwy układ punktów musi
-powstać w całości. Mocniejsza konfiguracja pomaga na \texttt{map2} i
-\texttt{map3}, ale nie na \texttt{map6}, gdzie w obu przypadkach udał się tylko
-jeden przebieg z 30. Labirynt \texttt{map5} jest mimo kilku dróg łatwy, bo
-wystarczają cztery punkty; pułapka z \texttt{map4} -- tylko dwa. Na labiryntach
-AG nie jest gorszy od A* tylko wtedy, gdy przebieg się uda; A* znajduje drogę
-zawsze.
+O trudności decyduje to, ile przeszkód trzeba ominąć \emph{jednocześnie}. Na
+\texttt{map2} i \texttt{map3} każda droga wymaga precyzyjnego slalomu; ścieżka
+częściowo poprawna jest niewiele lepsza od błędnej w oczach ruletki, a właściwy
+układ punktów musi powstać w całości. Kilka możliwych dróg ułatwia znalezienie
+\emph{jakiegoś} rozwiązania: na \texttt{map6} $93{,}3\,\%$ przebiegów bazowych jest
+bez kolizji. Trudniejszy staje się wtedy wybór \emph{najlepszej} drogi -- mediana
+$83{,}2$ jest o $11\,\%$ dłuższa od optimum, czyli populacja często zbiega do
+gorszego wariantu i już go nie opuszcza. Mocniejsza konfiguracja poprawia medianę
+do $78{,}0$. Na \texttt{map5} najkrótszy korytarz jest wyraźnie lepszy od
+pozostałych i AG znajduje go niezawodnie.
 
 \paragraph{Porównanie z kodowaniem zmiennopozycyjnym.} Wcześniejsza wersja
 programu używała genów rzeczywistych i mutacji gaussowskiej
@@ -785,8 +790,10 @@ przebiegów z 30, więc nie można też stwierdzić, że jest wyraźnie gorsze.
   \item Krzyżowanie wnosi tu mało: bez niego wyniki na \texttt{map1} są takie
         same, a dwupunktowe nie okazało się lepsze od jednopunktowego.
   \item Na mapach z wieloma kolejnymi przeszkodami algorytm jest zawodny
-        (\texttt{map2} i \texttt{map3}: $46{,}7\,\%$, \texttt{map6}: $3{,}3\,\%$
-        nawet w mocniejszej konfiguracji).
+        (\texttt{map2} i \texttt{map3}: $46{,}7\,\%$ nawet w mocniejszej
+        konfiguracji).
+  \item Gdy dróg jest kilka (\texttt{map6}), ścieżka bez kolizji powstaje niemal
+        zawsze, ale często nie jest to droga najkrótsza.
 \end{enumerate}
 
 \paragraph{Możliwe rozszerzenia.} Krzyżowanie przestrzenne (cięcie obu ścieżek w
