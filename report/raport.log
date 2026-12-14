@@ -1,4 +1,4 @@
-This is LuaHBTeX, Version 1.24.0 (MiKTeX 26.2) (format=lualatex 2026.3.30)  14 DEC 2026 11:45
+This is LuaHBTeX, Version 1.24.0 (MiKTeX 26.2) (format=lualatex 2026.3.30)  14 DEC 2026 11:54
  system commands enabled.
  file:line:error style messages enabled.
 **"d:/ACiR/VII sem/algorytmy_genetyczne/algorytm_ewolucyjne_robot_mobilny/repor
@@ -1077,21 +1077,13 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 [1
 
 {C:/Users/ktocz/AppData/Local/MiKTeX/fonts/map/pdftex/pdftex.map}] [2]
-Overfull \hbox (100.21643pt too wide) detected at line 181
-\OML/cmm/m/it/10.95 v[] \OT1/cmr/m/n/10.95 = [0100 11110 0100111][]\OML/cmm/m/i
-t/10.95 ;  v[] \OT1/cmr/m/n/10.95 = [0100 00011 0000000][]  \OMS/cmsy/m/n/10.95
- )  \OML/cmm/m/it/10.95 v[] \OT1/cmr/m/n/10.95 = [0100 00011 0100111][]\OML/cmm
-/m/it/10.95 ;  v[] \OT1/cmr/m/n/10.95 = [0100 11110 0000000][]\OML/cmm/m/it/10.
-95 :
- []
-
 [3]
-Underfull \hbox (badness 5388) in paragraph at lines 254--255
+Underfull \hbox (badness 5388) in paragraph at lines 253--254
 []\TU/lmr/m/n/10 ne-ga-cja bi-tów, wsta-wia-nie i usu-wa-nie
  []
 
 
-Underfull \hbox (badness 4981) in paragraph at lines 256--256
+Underfull \hbox (badness 4981) in paragraph at lines 255--255
 []\TU/lmr/m/n/10 Ska-lo-wa-nie, ni-szo-
  []
 
@@ -1106,7 +1098,7 @@ File: lstlang1.sty 2025/11/14 1.11b listings language file
 File: lstmisc.sty 2025/11/14 1.11b (Carsten Heinz)
 )
 LaTeX Font Info:    Font shape `TU/lmtt/bx/n' in size <9> not available
-(Font)              Font shape `TU/lmtt/b/n' tried instead on input line 384.
+(Font)              Font shape `TU/lmtt/b/n' tried instead on input line 383.
 
 [6]
 (C:/Users/ktocz/AppData/Local/Programs/MiKTeX/tex/latex/listings/lstlang1.sty
@@ -1116,38 +1108,32 @@ File: lstlang1.sty 2025/11/14 1.11b listings language file
 <img/best_path.png, id=298, 541.0614pt x 380.1402pt>
 File: img/best_path.png Graphic file (type png)
 <use img/best_path.png>
-Package luatex.def Info: img/best_path.png  used on input line 512.
+Package luatex.def Info: img/best_path.png  used on input line 511.
 (luatex.def)             Requested size: 291.35594pt x 204.70999pt.
 <img/convergence.png, id=300, 501.072pt x 311.2428pt>
 File: img/convergence.png Graphic file (type png)
 <use img/convergence.png>
-Package luatex.def Info: img/convergence.png  used on input line 529.
+Package luatex.def Info: img/convergence.png  used on input line 528.
 (luatex.def)             Requested size: 318.66948pt x 197.94568pt.
  [8<./img/best_path.png>]
 <img/snapshots.png, id=317, 1075.8594pt x 773.289pt>
 File: img/snapshots.png Graphic file (type png)
 <use img/snapshots.png>
-Package luatex.def Info: img/snapshots.png  used on input line 544.
+Package luatex.def Info: img/snapshots.png  used on input line 543.
 (luatex.def)             Requested size: 455.24411pt x 327.20985pt.
  [9<./img/convergence.png><./img/snapshots.png>]
 [10]
 <img/optimum.png, id=342, 462.528pt x 289.08pt>
 File: img/optimum.png Graphic file (type png)
 <use img/optimum.png>
-Package luatex.def Info: img/optimum.png  used on input line 625.
+Package luatex.def Info: img/optimum.png  used on input line 624.
 (luatex.def)             Requested size: 282.24911pt x 176.41351pt.
 <img/maps.png, id=344, 722.7pt x 766.062pt>
 File: img/maps.png Graphic file (type png)
 <use img/maps.png>
-Package luatex.def Info: img/maps.png  used on input line 678.
+Package luatex.def Info: img/maps.png  used on input line 677.
 (luatex.def)             Requested size: 391.51021pt x 414.99988pt.
- [11<./img/optimum.png>] [12<./img/maps.png>]
-Underfull \hbox (badness 3942) in paragraph at lines 717--718
-[]\TU/lmr/m/n/10.95 T. Bia-ła-szew-ski, \TU/lmr/m/it/10.95 Al-go-rytmy ge-ne-ty
-czne (AG)\TU/lmr/m/n/10.95 , ma-te-riały do wy-kładu, 2026 (plik
- []
-
-[13] (./raport.aux)
+ [11<./img/optimum.png>] [12<./img/maps.png>] [13] (./raport.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
@@ -1161,14 +1147,14 @@ Package rerunfilecheck Info: File `raport.out' has not changed.
 )
 
 Here is how much of LuaTeX's memory you used:
- 28781 strings out of 476076
- 1455591,1373583 words of node,token memory allocated
- 1242 words of node memory still in use:
-   23 hlist, 2 vlist, 10 rule, 5 glue, 4 kern, 1 glyph, 135 attribute, 55 glue_s
-pec, 68 attribute_list, 2 write, 16 pdf_literal, 16 pdf_colorstack nodes
-   avail lists: 1:3,2:19038,3:1344,4:29768,5:29795,6:123,7:24920,8:86,9:74888,10
+ 28782 strings out of 476076
+ 1455574,1373583 words of node,token memory allocated
+ 1215 words of node memory still in use:
+   23 hlist, 2 vlist, 10 rule, 2 glue, 4 kern, 1 glyph, 133 attribute, 55 glue_s
+pec, 67 attribute_list, 2 write, 16 pdf_literal, 16 pdf_colorstack nodes
+   avail lists: 1:2,2:19038,3:1343,4:29768,5:29795,6:123,7:24920,8:59,9:74888,10
 :51,11:2939
- 50350 multiletter control sequences out of 65536+600000
+ 50352 multiletter control sequences out of 65536+600000
  84 fonts using 6438671 bytes
  84i,13n,91p,515b,942s stack positions out of 10000i,1000n,20000p,200000b,200000s
 <c:/users/ktocz/appdata/local/programs/miktex/fonts/opentype/public/lm/lmroman9-
@@ -1196,9 +1182,9 @@ ts/cm/cmmi8.pfb><C:/Users/ktocz/AppData/Local/Programs/MiKTeX/fonts/type1/public
 /type1/public/amsfonts/cm/cmr8.pfb><C:/Users/ktocz/AppData/Local/Programs/MiKTeX
 /fonts/type1/public/amsfonts/cm/cmsy10.pfb><C:/Users/ktocz/AppData/Local/Program
 s/MiKTeX/fonts/type1/public/amsfonts/cm/cmsy8.pfb>
-Output written on raport.pdf (13 pages, 1759243 bytes).
+Output written on raport.pdf (13 pages, 1758074 bytes).
 
-PDF statistics: 487 PDF objects out of 1000 (max. 8388607)
- 183 named destinations out of 1000 (max. 1048576)
+PDF statistics: 486 PDF objects out of 1000 (max. 8388607)
+ 182 named destinations out of 1000 (max. 1048576)
  360 words of extra memory for PDF output out of 10000 (max. 100000000)
 
