@@ -34,7 +34,7 @@ plots.plot_snapshots(m, result["snapshots"])
 plt.savefig(out / "snapshots.png", dpi=150, bbox_inches="tight")
 
 # 2. seria 30 uruchomien z innym prawdopodobienstwem mutacji
-series = robot_ga.run_series(m, seeds=range(30), generations=300, mutation_prob=0.15)
+series = robot_ga.run_series(m, seeds=range(30), generations=300, mutation_prob=0.04)
 print(robot_ga.summarize(series))
 
 print(f"Wykresy zapisane w {out}/")

@@ -91,7 +91,8 @@ PYBIND11_MODULE(_core, m) {
         .def_readwrite("pop_size", &Parameters::pop_size)
         .def_readwrite("crossover_prob", &Parameters::crossover_prob)
         .def_readwrite("mutation_prob", &Parameters::mutation_prob)
-        .def_readwrite("mutation_sigma", &Parameters::mutation_sigma)
+        .def_readwrite("bits", &Parameters::bits)
+        .def_readwrite("insert_sigma", &Parameters::insert_sigma)
         .def_readwrite("insert_prob", &Parameters::insert_prob)
         .def_readwrite("delete_prob", &Parameters::delete_prob)
         .def_readwrite("elite", &Parameters::elite)
@@ -100,7 +101,8 @@ PYBIND11_MODULE(_core, m) {
             return "Parameters(pop_size=" + std::to_string(p.pop_size) +
                    ", crossover_prob=" + std::to_string(p.crossover_prob) +
                    ", mutation_prob=" + std::to_string(p.mutation_prob) +
-                   ", mutation_sigma=" + std::to_string(p.mutation_sigma) +
+                   ", bits=" + std::to_string(p.bits) +
+                   ", insert_sigma=" + std::to_string(p.insert_sigma) +
                    ", insert_prob=" + std::to_string(p.insert_prob) +
                    ", delete_prob=" + std::to_string(p.delete_prob) +
                    ", elite=" + std::to_string(p.elite) +

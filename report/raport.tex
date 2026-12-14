@@ -1,0 +1,804 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \input{glyphtounicode}
+  \pdfgentounicode=1
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[polish]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,shadows}
+\usepackage[hidelinks]{hyperref}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{3pt}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!6},
+  columns=fullflexible,
+  keepspaces=true,
+    literate={ą}{{\k{a}}}1 {ę}{{\k{e}}}1 {ó}{{\'o}}1 {ś}{{\'s}}1 {ł}{{\l}}1
+           {ż}{{\.z}}1 {ź}{{\'z}}1 {ć}{{\'c}}1 {ń}{{\'n}}1
+           {Ą}{{\k{A}}}1 {Ę}{{\k{E}}}1 {Ó}{{\'O}}1 {Ś}{{\'S}}1 {Ł}{{\L}}1
+           {Ż}{{\.Z}}1 {Ź}{{\'Z}}1 {Ć}{{\'C}}1 {Ń}{{\'N}}1
+}
+
+\title{\textbf{Algorytm genetyczny w planowaniu ścieżki robota mobilnego}\\[2pt]
+\large Zadanie 4a -- ścieżka jako ciąg punktów kartezjańskich}
+\author{Natalia Płocha 197663 Krzysztof Toczyński 197986\\ \small Algorytmy genetyczne, semestr VII, ACiR}
+\date{19.11.2026}
+
+\begin{document}
+\maketitle
+
+Cel projektu (wariant 4a): zaplanować bezkolizyjną, możliwie krótką ścieżkę
+robota, kodowaną jako sekwencja punktów we współrzędnych kartezjańskich $(x,y)$,
+z funkcją celu uwzględniającą długość ścieżki i kolizje z przeszkodami.
+
+%--------------------------------------------------------------------
+\section{Podstawy algorytmu genetycznego}
+
+Algorytm genetyczny (AG) naśladuje dziedziczenie biologiczne: \emph{gen} jest
+jednostką dziedziczności, \emph{allel} jego odmianą, a \emph{chromosom} --
+ciągiem genów. Z biologii przejmuje się trzy mechanizmy, które wykorzystano w
+projekcie: \textbf{selekcję} (przeżycie najlepiej przystosowanych),
+\textbf{rekombinację} (wymianę odcinków chromosomów rodziców) i \textbf{mutację}
+(przypadkowe zmiany, w tym delecję i insercję genów, p.~\ref{sec:mut-projekt}).
+
+\subsection{Cykl ewolucyjny}
+
+Schemat AG (rys.~\ref{fig:cykl}) tworzy zamknięta pętla: populacja osobników
+$\to$ \textbf{selekcja} $\to$ pula rodzicielska $\to$ \textbf{operacje genetyczne}
+(krzyżowanie, mutacja) $\to$ subpopulacja potomków $\to$ \textbf{funkcja celu}
+$\to$ stopień przystosowania $\to$ \textbf{podstawienie} $\to$ nowa populacja.
+Pętla jest powtarzana aż do spełnienia warunku zakończenia -- w projekcie
+jest nim zadana liczba pokoleń.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=4pt, thick, minimum width=3.6cm, minimum height=1.0cm,
+              align=center, font=\bfseries\small, fill=white, drop shadow={shadow xshift=1pt,shadow yshift=-1pt, opacity=0.25}},
+  arr/.style={-{Stealth[length=2.6mm]}, thick},
+  lab/.style={font=\small, fill=white, inner sep=1.5pt}]
+\node[box] (pop)   at (0,0)    {Populacja};
+\node[box] (pula)  at (8,0)    {Pula rodzicielska};
+\node[box] (potom) at (8,-5.2) {Potomkowie};
+\node[box] (przyst) at (0,-5.2) {Stopień\\przystosowania};
+\node[box] (nowa)  at (0,-2.6) {Nowa populacja};
+\draw[arr] (pop) -- node[lab]{selekcja} (pula);
+\draw[arr] (pula) -- node[lab]{operacje genetyczne} (potom);
+\draw[arr] (potom) -- node[lab]{funkcja celu} (przyst);
+\draw[arr] (przyst) -- node[lab, right=2pt]{podstawienie} (nowa);
+\draw[arr] (nowa) -- (pop);
+\draw[arr, dashed, gray!60!black] (pop.west) -- ++(-1.3,0) |- ($(przyst.north)!0.5!(nowa.south)$)
+      node[pos=0.25, rotate=90, font=\scriptsize, fill=white, inner sep=1pt, anchor=south]{elita};
+\end{tikzpicture}
+\caption{Cykl ewolucyjny algorytmu genetycznego. Linia przerywana: najlepsze osobniki starej populacji
+(elita) przechodzą do podstawienia i zastępują najgorszych potomków.}
+\label{fig:cykl}
+\end{figure}
+
+\subsection{Kodowanie i oznaczenia}
+
+Osobnik ma dwie postaci: \emph{genotyp} (chromosom, na którym działają operatory
+genetyczne) i \emph{fenotyp} (rozwiązanie zadania, które ocenia funkcja celu).
+Populacja liczy $N$ osobników $v_1,\ldots,v_N$.
+
+W projekcie zastosowano \textbf{kodowanie binarne w kodzie Graya}. Każdą
+współrzędną zapisuje się na $m$ bitach, a dwie liczby sąsiednie różnią się w
+kodzie Graya tylko jednym bitem (w zwykłym kodzie binarnym np. $511$ i $512$
+różnią się dziesięcioma). Dzięki temu małe przesunięcie punktu jest zawsze
+osiągalne pojedynczą mutacją. Liczbę binarną $b$ zamienia się na kod Graya
+$g=b\oplus\lfloor b/2\rfloor$, a fenotyp otrzymuje się po zamianie odwrotnej przez
+liniowe odwzorowanie na zakres $[x^{\min},x^{\max}]$:
+\begin{equation}
+  x=x^{\min}+\frac{x^{\max}-x^{\min}}{2^{m}-1}\sum_{j=0}^{m-1}2^{j}b_{j}.
+\end{equation}
+Genem jest punkt $(x,y)$, czyli łańcuch $2m$ bitów, a chromosom ma \emph{zmienną
+długość} -- liczba genów (punktów pośrednich ścieżki) również podlega ewolucji
+(p.~\ref{sec:mut-projekt}).
+
+\subsection{Ocena przystosowania}
+
+Funkcja celu jest głównym źródłem oceny osobnika, ale selekcja wymaga
+\emph{funkcji przystosowania} $f(x)\ge 0$, rosnącej dla lepszych osobników.
+W zadaniu minimalizacji funkcji kosztu $u(x)$ warunek ten nie jest spełniony,
+dlatego koszt trzeba przekształcić. Wykład podaje przekształcenie
+\begin{equation}
+  f(x)=C_{\max}-u(x),
+\end{equation}
+gdzie $C_{\max}$ nie jest mniejsze niż największa wartość $u$ w bieżącej populacji.
+W projekcie użyto innego przekształcenia o tych samych własnościach,
+$f=1/(1+u)$ (uzasadnienie w p.~\ref{sec:cel}).
+
+\subsection{Selekcja proporcjonalna (ruletka)}
+
+Selekcja naśladuje przeżycie w naturze: osobniki lepiej przystosowane mają
+większą szansę na potomstwo. Siłę tego mechanizmu opisuje \emph{nacisk
+selektywny} -- im większa oczekiwana liczba kopii lepszego osobnika w porównaniu
+z gorszym, tym jest silniejszy. Zbyt duży nacisk prowadzi do przedwczesnej
+zbieżności, a zbyt mały -- do błądzenia przypadkowego.
+
+W metodzie ruletki prawdopodobieństwo wyboru osobnika jest równe jego
+względnemu przystosowaniu:
+\begin{equation}
+  p_s(x_i)=\frac{f(x_i)}{\sum_{j=1}^N f(x_j)}.
+\end{equation}
+Wyznacza się dystrybuantę $q(x_i)=\sum_{j\le i}p_s(x_j)$, a następnie $N$-krotnie
+losuje $r\in[0,1]$ i wybiera pierwszego osobnika, dla którego $r\le q(x_i)$
+(losowanie ze zwracaniem). Oczekiwana liczba kopii osobnika w puli rodzicielskiej
+to $e(x_i)=N\,p_s(x_i)$. Przykład z wykładu:
+$f(x_1,x_2,x_3)=1300-x_1^2-x_2^2-x_3^2$, populacja czterech osobników.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}clcccc@{}}
+\toprule
+Lp. & fenotyp & $f(x_i)$ & $p_s(x_i)$ & $q(x_i)$ & oczekiwana liczba kopii $e(x_i)$ \\
+\midrule
+1 & $[6\;6\;31]^T$ & 267 & 0,0864 & 0,0864 & 0,3456 \\
+2 & $[12\;5\;21]^T$ & 690 & 0,2232 & 0,3096 & 0,8928 \\
+3 & $[7\;3\;18]^T$ & 918 & 0,2970 & 0,6066 & 1,1880 \\
+4 & $[4\;2\;8]^T$ & 1216 & 0,3934 & 1,0000 & 1,5736 \\
+\bottomrule
+\end{tabular}
+\caption{Przykład selekcji proporcjonalnej z wykładu ($\sum f=3091$, $N=4$).}
+\end{table}
+
+Ruletka zależy od skali przystosowania: gdy różnice wartości $f$ są małe,
+nacisk selektywny słabnie, a gdy jeden osobnik ma przystosowanie dużo wyższe od
+reszty, szybko dominuje populację.
+
+\subsection{Krzyżowanie dwupunktowe}
+
+Krzyżowanie (rekombinacja) wymienia fragmenty chromosomów dwóch rodziców i daje
+dwóch potomków. Przebiega w dwóch etapach: kojarzenia rodziców z puli w pary
+oraz wymiany materiału genetycznego w każdej parze, która zachodzi z
+prawdopodobieństwem $p_c\in[0{,}6;\,1]$. W krzyżowaniu \textbf{dwupunktowym}
+(odmiana wielopunktowego) chromosomy tnie się w dwóch miejscach i zamienia
+środkowe fragmenty, np. dla cięć za 4. i 9. bitem:
+\[
+  v_r=[0100\,11110\,0100111]^T,\; v_s=[0100\,00011\,0000000]^T
+  \;\Rightarrow\;
+  v_r'=[0100\,00011\,0100111]^T,\; v_s'=[0100\,11110\,0000000]^T.
+\]
+Ponieważ w projekcie chromosomy mają różną długość, geny, w których następują
+cięcia, losuje się osobno w każdym rodzicu, ale numery bitów wewnątrz genów są
+wspólne, więc potomkowie mają całkowitą liczbę genów.
+
+\subsection{Mutacja}
+
+Mutacja to przypadkowe zaburzenie nowo powstałych rozwiązań, wykonywane z
+niewielkim prawdopodobieństwem $p_m$. Wprowadza nowy materiał genetyczny
+i chroni populację przed utratą różnorodności. Przy kodowaniu binarnym stosuje
+się \textbf{mutację genotypową}: każdy bit z prawdopodobieństwem $p_m$ zostaje
+zanegowany. Zmiana młodszych bitów liczby dostraja położenie punktu, a starszych
+-- przenosi go w inne miejsce mapy.
+
+Druga grupa to mutacje \textbf{strukturalne}, zmieniające budowę chromosomu, a
+nie wartości genów. W projekcie są to odpowiedniki biologicznej \emph{insercji}
+(dodanie nowego genu) i \emph{delecji} (usunięcie genu); dzięki nim ewoluuje
+także długość chromosomu.
+
+\subsection{Podstawienie i elitaryzm}
+
+Podstawienie określa, jak populacja potomków zastępuje poprzednią. W
+\textbf{reprodukcji pełnej} nowa populacja $N$ osobników zastępuje całą
+poprzednią. Jej wadą jest możliwość utraty najlepszego rozwiązania, które
+krzyżowanie lub mutacja mogą zniszczyć. Zapobiega temu \textbf{elitaryzm}:
+najlepsze osobniki są zachowywane w kolejnym pokoleniu, więc najlepsza
+znaleziona wartość funkcji celu nie może się pogorszyć. W projekcie połączono
+oba mechanizmy: potomkowie zastępują całą populację, ale kilka najlepszych
+osobników starej populacji (elita) zajmuje miejsce najgorszych potomków.
+Wykład zwraca uwagę, że strategia elitarna może powodować \emph{przedwczesną
+zbieżność}, gdy elita zdominuje populację.
+
+%--------------------------------------------------------------------
+\section{Algorytm genetyczny w zadaniu planowania ścieżki}
+
+\subsection{Zadanie i mapa}
+
+Mapa to siatka komórek (wolna lub zajęta), w pliku tekstowym o formacie:
+
+\begin{lstlisting}
+size 60 40
+start 5.5 20.5
+goal 55.5 20.5
+....##....      <- 40 wierszy po 60 znaków: '.' wolne, '#' przeszkoda
+\end{lstlisting}
+
+Oś $x$ jest skierowana w prawo, oś $y$ w dół, a obszar poza mapą liczy się jak
+przeszkoda. Mapa testowa ma wymiary $60\times 40$, start w $(5{,}5;\,20{,}5)$ i cel
+w $(55{,}5;\,20{,}5)$. Zawiera dwie pionowe ściany (jedna zwisa z góry, druga
+wystaje z dołu, więc trzeba obejść obie naprzemiennie) i dwa prostokątne bloki
+w pobliżu celu (rys.~\ref{fig:best}). Odcinek start--cel ma długość 50, ale przecina
+obie ściany.
+
+Kolizje liczone są dla całych odcinków: odcinek próbkuje się co około $0{,}1$
+komórki i sumuje długość kroków leżących w przeszkodzie. Wynikiem jest więc
+\emph{długość fragmentu ścieżki w przeszkodach}, a nie informacja
+zero-jedynkowa, co daje ciągłą miarę błędu, po której algorytm może się
+,,wspinać''.
+
+\subsection{Dobór wariantu AG do zadania}
+
+Tabela~\ref{tab:warianty} zestawia warianty z wykładu z wyborami w projekcie.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}p{3.0cm}p{5.4cm}p{6.6cm}@{}}
+\toprule
+Element & Wariant z wykładu & Użyty w projekcie \\
+\midrule
+Kodowanie & binarne, kod Graya & punkty po $2\times10$ bitów, \emph{zmienna długość} $0\ldots k_{\max}$ \\
+Przystosowanie & $f=C_{\max}-u$ & $f=1/(1+F)$ \\
+Selekcja & proporcjonalna (ruletka) & ruletka ze zwracaniem, $N$ rodziców \\
+Krzyżowanie & wielopunktowe, $p_c\in[0{,}6;1]$ & dwupunktowe na bitach, geny cięcia osobne w każdym rodzicu, $p_c=0{,}8$ \\
+Mutacja & genotypowa, wstawianie & negacja bitów, wstawianie i usuwanie punktu \\
+Podstawienie & reprodukcja częściowa, elitaryzm & potomkowie zastępują populację, 2 elity zastępują najgorszych potomków \\
+Skalowanie, niszowanie & opisane & niestosowane \\
+\bottomrule
+\end{tabular}
+\caption{Warianty AG z wykładu i ich wybór w projekcie.}
+\label{tab:warianty}
+\end{table}
+
+\subsection{Reprezentacja osobnika}
+
+Osobnik jest wektorem \emph{punktów pośrednich} ścieżki
+$\big((x_1,y_1),\ldots,(x_k,y_k)\big)$, $0\le k\le k_{\max}$ (w podstawowych
+eksperymentach $k_{\max}=8$). Każdy punkt to gen o długości $2m=20$ bitów:
+10 bitów współrzędnej $x$ i 10 bitów współrzędnej $y$, oba w kodzie Graya.
+Dla mapy $60\times40$ daje to rozdzielczość około $0{,}059$ i $0{,}039$ komórki,
+czyli drobniejszą niż krok sprawdzania kolizji. Start $S$ i cel $G$ są wspólne
+dla populacji i dokleja się je dopiero przy ocenie. Długość chromosomu jest
+\textbf{zmienna}, co pozwala dobrać liczbę zakrętów. Populacja początkowa to $N$
+osobników o losowej liczbie genów i losowych bitach. Genotypem jest łańcuch
+bitów, a fenotypem pełna ścieżka $S,(x_1,y_1),\ldots,(x_k,y_k),G$.
+
+\subsection{Funkcja celu i przystosowanie}
+\label{sec:cel}
+
+\paragraph{Sformułowanie zadania.} Szukamy ścieżki łamanej
+$P=(p_0,p_1,\ldots,p_k,p_{k+1})$, gdzie $p_0$ -- start, $p_{k+1}$ -- cel,
+o najmniejszej długości:
+\begin{equation*}
+  \min_{k,\,p_1,\ldots,p_k} L(P)
+  \quad\text{przy ograniczeniach}\quad
+  C(P)=0,\qquad p_i\in[0,60]\times[0,40],\qquad 0\le k\le k_{\max}=8,
+\end{equation*}
+gdzie $L$ to długość ścieżki, a $C$ -- łączna długość jej fragmentów
+w przeszkodach (ograniczenie: ścieżka nie może przecinać przeszkód). Ograniczenie
+na obszar mapy spełnia samo kodowanie (dekodowanie daje zawsze punkt na mapie),
+a ograniczenie kolizyjne -- funkcja kary.
+
+Funkcja celu (minimalizowana) dla pełnej ścieżki $P=(p_0,\ldots,p_{k+1})$:
+\begin{equation}
+  F(P) = \underbrace{\sum_{i=0}^{k}\lVert p_{i+1}-p_i\rVert_2}_{L(P)\ \text{--- długość}}
+        \;+\; \lambda \cdot \underbrace{\sum_{i=0}^{k} c(p_i,p_{i+1})}_{C(P)\ \text{--- długość w przeszkodach}},
+  \label{eq:cel}
+\end{equation}
+gdzie $c(\cdot,\cdot)$ to długość odcinka leżąca w przeszkodach lub poza mapą, a
+$\lambda=100$ (kara). Każda jednostka drogi w przeszkodzie kosztuje więc 100
+razy więcej niż jednostka drogi swobodnej, dzięki czemu nawet duży objazd jest
+tańszy niż przejście przez ścianę. Ścieżka bez kolizji ma $C=0$, czyli $F=L$.
+Jest to metoda kar zewnętrznych: ograniczenie (unikanie przeszkód) włączono do
+funkcji celu.
+
+Zamiast $f=C_{\max}-u$ z wykładu zastosowano $f(P)=1/(1+F(P))\in(0,1]$. Nie
+zależy ono od bieżącej populacji (nie trzeba wyznaczać $C_{\max}$), jest zawsze
+dodatnie i rośnie dla lepszych osobników. Wadą jest ściskanie różnic: przy
+$F\approx 380$ przystosowanie wynosi $\approx 0{,}0026$, a przy $F\approx 64$
+$\approx 0{,}015$, czyli zaledwie sześciokrotnie większe mimo sześciokrotnie
+krótszej drogi.
+
+\subsection{Operatory}
+
+\paragraph{Selekcja.} Ruletka według wzoru $p_s=f_i/\sum f_j$ (rozdz.~1):
+$N$ rodziców wybieranych ze zwracaniem.
+
+\paragraph{Krzyżowanie.} Kolejne pary rodziców krzyżują się z
+prawdopodobieństwem $p_c=0{,}8$. Każdy z dwóch punktów cięcia to para (numer
+genu, numer bitu). Numery genów losuje się osobno w każdym rodzicu
+($g_1\le g_2$ w rodzicu $A$, $h_1\le h_2$ w rodzicu $B$), a numery bitów
+$t_1,t_2\in[0,2m-1]$ są wspólne. Potomek~1 to łańcuch bitów $A$, w którym
+fragment od $(g_1,t_1)$ do $(g_2,t_2)$ zastąpiono fragmentem $B$ od $(h_1,t_1)$ do
+$(h_2,t_2)$; potomek~2 powstaje odwrotnie. Nadmiar ponad $k_{\max}$ jest
+obcinany.
+
+\paragraph{Mutacja.} \label{sec:mut-projekt}
+Składa się z trzech niezależnych części:
+\begin{enumerate}
+  \item \textbf{Negacja bitów} (mutacja genotypowa): każdy bit chromosomu jest
+        negowany z prawdopodobieństwem $p_m=0{,}02$.
+  \item \textbf{Wstawienie punktu} ($p=0{,}05$, o ile $k<k_{\max}$): nowy punkt
+        w okolicy środka losowego odcinka ścieżki (z szumem gaussowskim,
+        $\sigma=2$), zakodowany w kodzie Graya (insercja).
+  \item \textbf{Usunięcie punktu} ($p=0{,}05$): usunięcie losowego genu
+        (delecja).
+\end{enumerate}
+Części 2 i 3 sprawiają, że ewoluuje także \emph{długość} chromosomu.
+
+\paragraph{Podstawienie i elitaryzm.} Potomkowie są oceniani i zastępują całą
+populację (reprodukcja pełna), z wyjątkiem \texttt{elite} $=2$ najlepszych
+osobników \emph{starej} populacji, którzy nadpisują dwóch najgorszych potomków.
+Jest to wariant elitaryzmu prostszy niż w wykładzie (tam sortuje się łącznie
+rodziców i potomków i wybiera $N$ najlepszych). Dzięki niemu najlepsze znalezione
+rozwiązanie nigdy się nie pogarsza. Algorytm kończy się po zadanej liczbie
+pokoleń (w eksperymentach 300).
+
+\subsection{Parametry}
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llp{7.6cm}@{}}
+\toprule
+Parametr & Wartość domyślna & Znaczenie \\
+\midrule
+\texttt{pop\_size} ($N$) & 100 & liczba osobników \\
+\texttt{crossover\_prob} ($p_c$) & 0{,}8 & prawdopodobieństwo krzyżowania pary rodziców \\
+\texttt{mutation\_prob} ($p_m$) & 0{,}02 & prawdopodobieństwo negacji pojedynczego bitu \\
+\texttt{bits} ($m$) & 10 & liczba bitów na jedną współrzędną \\
+\texttt{insert\_sigma} ($\sigma$) & 2{,}0 & rozrzut wstawianego punktu [komórki mapy] \\
+\texttt{insert\_prob} & 0{,}05 & prawdopodobieństwo dodania punktu \\
+\texttt{delete\_prob} & 0{,}05 & prawdopodobieństwo usunięcia punktu \\
+\texttt{elite} & 2 & liczba najlepszych przechodzących bez zmian \\
+\texttt{collision\_penalty} ($\lambda$) & 100 & kara w funkcji celu \eqref{eq:cel} \\
+\texttt{max\_path} ($k_{\max}$) & 8 & maksymalna liczba punktów pośrednich \\
+\bottomrule
+\end{tabular}
+\caption{Parametry algorytmu.}
+\end{table}
+
+%--------------------------------------------------------------------
+\section{Implementacja}
+
+Algorytm zaimplementowano w języku \textbf{C++17} jako bibliotekę
+(\texttt{src/population.cpp} -- cykl AG, \texttt{src/goal\_function.cpp} --
+funkcja celu, \texttt{src/map.cpp} -- mapa i kolizje). Bibliotekę udostępniono
+w \textbf{Pythonie} przez \textbf{pybind11}; w Pythonie (\texttt{numpy},
+\texttt{matplotlib}) przeprowadzono serie eksperymentów i wykonano wykresy.
+Do budowania użyto CMake. Gen to liczba \texttt{std::uint64\_t} przechowująca
+$2m$ bitów, osobnik -- wektor genów, a populacja -- wektor osobników; generator
+\texttt{std::mt19937} z zadanym ziarnem zapewnia powtarzalność wyników. Poniżej
+najważniejsze fragmenty kodu (skrócone, z komentarzami).
+
+\paragraph{Kodowanie i dekodowanie Graya.}
+\begin{lstlisting}[language=C++]
+uint64_t to_gray(uint64_t n) { return n ^ (n >> 1); }
+uint64_t from_gray(uint64_t g) {
+    for (uint64_t s = g >> 1; s != 0; s >>= 1) g ^= s;
+    return g;
+}
+Point Population::decode(Gene gene) const {          // genotyp -> fenotyp
+    Gene max_int = (Gene(1) << params.bits) - 1;
+    Gene ix = from_gray(gene >> params.bits);        // starsze bity: x
+    Gene iy = from_gray(gene & max_int);             // mlodsze bity: y
+    return Point((map.get_width()  - 1e-6) * ix / max_int,
+                 (map.get_height() - 1e-6) * iy / max_int);
+}
+\end{lstlisting}
+
+\paragraph{Funkcja celu i przystosowanie.}
+\begin{lstlisting}[language=C++]
+double Goal_function::value() {             // F = L + lambda * C
+    return length() + penalty * collision();
+}
+// collision(): dla kazdego odcinka map->collision_length(a, b), ktora probkuje
+// odcinek co ok. 0.1 komorki i sumuje dlugosc krokow lezacych w przeszkodzie
+
+void Population::evaluate(const std::vector<Chromosome> &group,
+                          std::vector<double> &values, std::vector<double> &fit) {
+    for (size_t i = 0; i < group.size(); i++) {
+        std::vector<Point> path = full_path(group[i]);   // start + dekodowane geny + cel
+        Goal_function goal(path, map, params.collision_penalty);
+        values[i] = goal.value();
+        fit[i] = 1.0 / (1.0 + values[i]);  // minimalizacja F -> przystosowanie > 0
+    }
+}
+\end{lstlisting}
+
+\paragraph{Selekcja ruletkowa.}
+\begin{lstlisting}[language=C++]
+std::vector<Chromosome> Population::selection() {
+    double total = std::accumulate(fitness.begin(), fitness.end(), 0.0);
+    std::vector<Chromosome> parents;
+    for (int n = 0; n < params.pop_size; n++) {     // N losowan ze zwracaniem
+        double r = random_real(0, total), cumulative = 0;
+        size_t chosen = population.size() - 1;
+        for (size_t i = 0; i < population.size(); i++) {
+            cumulative += fitness[i];              // wycinek kola ~ fitness[i]
+            if (r < cumulative) { chosen = i; break; }
+        }
+        parents.push_back(population[chosen]);
+    }
+    return parents;
+}
+\end{lstlisting}
+
+\paragraph{Krzyżowanie dwupunktowe na łańcuchu bitów.}
+\begin{lstlisting}[language=C++]
+int len = 2 * params.bits;                             // bitow w genie
+int g1 = random_gen(n1), g2 = random_gen(n1);          // geny ciecia w rodzicu 1
+int h1 = random_gen(n2), h2 = random_gen(n2);          // geny ciecia w rodzicu 2
+if (g1 > g2) std::swap(g1, g2);
+if (h1 > h2) std::swap(h1, h2);
+int b1 = (g1 < n1 && h1 < n2) ? random_gen(len - 1) : 0;   // bit w genie
+int b2 = (g2 < n1 && h2 < n2) ? random_gen(len - 1) : 0;
+if ((g1 == g2 || h1 == h2) && b1 > b2) b1 = b2;
+std::vector<bool> x = to_bits(parent1), y = to_bits(parent2);
+int p1 = g1 * len + b1, q1 = g2 * len + b2;
+int p2 = h1 * len + b1, q2 = h2 * len + b2;
+// splice(a,p,q,b,r,t) = a[0,p) + b[r,t) + a[q,koniec); to_genes obcina do max_path
+child1 = to_genes(splice(x, p1, q1, y, p2, q2));
+child2 = to_genes(splice(y, p2, q2, x, p1, q1));
+\end{lstlisting}
+
+\paragraph{Mutacja: negacja bitów, wstawienie i usunięcie punktu.}
+\begin{lstlisting}[language=C++]
+for (Gene &g : individual)
+    for (int k = 0; k < 2 * params.bits; k++)     // kazdy bit z prawd. p_m
+        if (random_real(0, 1) < params.mutation_prob) g ^= Gene(1) << k;
+if ((int)individual.size() < max_path && random_real(0, 1) < params.insert_prob) {
+    std::vector<Point> path = full_path(individual);
+    int k = random_gen(path.size() - 2);          // losowy odcinek sciezki
+    Point pt((path[k].xp + path[k+1].xp) / 2 + noise(gen),     // okolice srodka
+             (path[k].yp + path[k+1].yp) / 2 + noise(gen));
+    individual.insert(individual.begin() + k, encode(pt));     // kod Graya
+}
+if (!individual.empty() && random_real(0, 1) < params.delete_prob)
+    individual.erase(individual.begin() + random_gen(individual.size() - 1));
+\end{lstlisting}
+
+\paragraph{Podstawienie z elitą i jedno pokolenie.}
+\begin{lstlisting}[language=C++]
+void Population::replacement(std::vector<Chromosome> &offspring) {
+    evaluate(offspring, off_values, off_fitness);
+    // best_old: indeksy starej populacji rosnaco wg F (najlepsze pierwsze)
+    // worst_new: indeksy potomkow malejaco wg F (najgorsze pierwsze)
+    for (int e = 0; e < params.elite; e++)       // elita nadpisuje najgorszych
+        offspring[worst_new[e]] = population[best_old[e]];
+    population.swap(offspring);                  // reprodukcja pelna
+}
+void Population::next_generation() {
+    auto parents   = selection();                     // populacja -> pula rodz.
+    auto offspring = genetic_operations(parents);     // krzyzowanie + mutacja
+    replacement(offspring);                           // ocena i podstawienie
+}
+\end{lstlisting}
+
+\paragraph{Uruchomienie z Pythona.} Warunkiem zakończenia jest liczba pokoleń;
+po każdym pokoleniu zapisywana jest najlepsza i średnia wartość funkcji celu:
+\begin{lstlisting}[language=Python]
+pop = Population(map_obj, max_path=8, seed=seed, params=params)
+for g in range(1, generations + 1):          # warunek stopu: 300 pokolen
+    pop.next_generation()
+    best.append(pop.best_value())            # dane do wykresu zbieznosci
+    mean.append(pop.mean_value())
+\end{lstlisting}
+
+%--------------------------------------------------------------------
+\section{Wyniki}
+
+Wszystkie eksperymenty wykonano na mapie \texttt{map1.txt} z ustawieniami:
+300 pokoleń, \texttt{max\_path} $=8$, ziarno $1$ dla pojedynczego przebiegu,
+ziarna $0,\ldots,29$ dla serii.
+
+\subsection{Pojedyncze uruchomienie}
+
+Najlepszy osobnik po 300 pokoleniach ma wartość funkcji celu $F=64{,}01$ przy
+zerowej kolizji (odległość w linii prostej to $50$). Trasa ma dwa punkty
+pośrednie: $(16{,}83;\,29{,}48)$ i $(30{,}67;\,11{,}10)$ (rys.~\ref{fig:best}).
+Robot obchodzi od dołu koniec pierwszej ściany, przechodzi nad początkiem
+drugiej i zmierza do celu.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.64\textwidth]{img/best_path.png}
+\caption{Najlepsza ścieżka po 300 pokoleniach (ziarno 1): $F=64{,}01$, bez kolizji.
+Czarne pola to przeszkody.}
+\label{fig:best}
+\end{figure}
+
+\paragraph{Zbieżność.}
+Rysunek~\ref{fig:conv} pokazuje najlepszą i średnią wartość funkcji celu w
+kolejnych pokoleniach (skala logarytmiczna). Najlepszy osobnik zmniejsza się z
+$375{,}5$ (pokolenie 0) do $67{,}5$ w pokoleniu 50, $64{,}3$ w pokoleniu 100 i
+$64{,}01$ w pokoleniu 200. Krzywa jest monotoniczna dzięki elitaryzmowi. Średnia
+populacji spada gwałtownie z około $2255$, po czym oscyluje w przedziale
+$320$--$720$ i już nie maleje: negacje starszych bitów przenoszą punkty daleko,
+więc w każdym pokoleniu część potomków jest wyraźnie gorsza.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.70\textwidth]{img/convergence.png}
+\caption{Zbieżność algorytmu (ziarno 1): najlepsza i średnia wartość funkcji celu
+w populacji, skala logarytmiczna.}
+\label{fig:conv}
+\end{figure}
+
+\paragraph{Ewolucja populacji.}
+Rysunek~\ref{fig:snap} przedstawia całą populację co 50 pokoleń. W pokoleniu 0
+trasy są losowym kłębowiskiem przecinającym przeszkody. Od pokolenia 50
+większość populacji skupia się w korytarzu pod pierwszą i nad drugą ścianą.
+Do końca widoczne są jednak trasy odbiegające od reszty, co pokazuje, że mutacja
+bitowa stale utrzymuje różnorodność.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{img/snapshots.png}
+\caption{Populacja w pokoleniach 0, 50, \ldots, 300. Zielone kółko: start,
+czerwona gwiazdka: cel.}
+\label{fig:snap}
+\end{figure}
+
+\subsection{Seria 30 niezależnych uruchomień}
+
+Algorytm jest losowy, więc pojedynczy przebieg niewiele mówi o jego jakości.
+Dlatego dla każdego zestawu parametrów wykonano serię 30 uruchomień z ziarnami
+$0,\ldots,29$ i zapisano wartość funkcji celu najlepszego osobnika po 300
+pokoleniach. Tabela~\ref{tab:serie} podaje: najlepszy, medianę, średnią i
+najgorszy wynik, odchylenie standardowe, odsetek przebiegów, w których
+najlepsza ścieżka nie ma kolizji, oraz średni czas jednego uruchomienia.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Konfiguracja & najlepszy & mediana & średnia & najgorszy & std & bez kolizji & czas [s] \\
+\midrule
+baza (domyślne)               & 63,05 & 64,10 & 64,16 &  65,23 &  0,42 & 100\,\%  & 0,21 \\
+\texttt{mutation\_prob}=0,005 & 62,77 & 64,32 & 93,20 & 352,72 & 87,81 & 90,0\,\% & 0,22 \\
+\texttt{mutation\_prob}=0,01  & 63,61 & 64,04 & 64,21 &  65,62 &  0,45 & 100\,\%  & 0,21 \\
+\texttt{mutation\_prob}=0,08  & 64,01 & 64,22 & 64,31 &  65,52 &  0,32 & 100\,\%  & 0,19 \\
+\texttt{bits}=8               & 63,86 & 64,44 & 64,39 &  65,17 &  0,23 & 100\,\%  & 0,20 \\
+\texttt{pop\_size}=50         & 62,82 & 64,13 & 64,12 &  65,33 &  0,59 & 100\,\%  & 0,10 \\
+\texttt{pop\_size}=200        & 63,07 & 64,13 & 64,04 &  64,52 &  0,36 & 100\,\%  & 0,45 \\
+\texttt{elite}=0              & 67,65 & 74,41 & 74,76 &  81,07 &  3,30 & 100\,\%  & 0,26 \\
+\texttt{crossover\_prob}=0    & 62,82 & 63,99 & 63,87 &  65,72 &  0,59 & 100\,\%  & 0,18 \\
+\texttt{collision\_penalty}=10 & 63,09 & 65,02 & 68,03 & 83,85 &  7,13 & 83,3\,\% & 0,15 \\
+\bottomrule
+\end{tabular}
+\caption{Wyniki serii 30 uruchomień (300 pokoleń, \texttt{max\_path}=8). Wartości
+funkcji celu; mniej znaczy lepiej. Czasy mierzono na jednym komputerze i są
+orientacyjne.}
+\label{tab:serie}
+\end{table}
+
+\subsection{Analiza wpływu parametrów}
+
+\paragraph{Konfiguracja bazowa} jest na tej mapie niezawodna: wszystkie 30
+przebiegów kończy się ścieżką bez kolizji, a wartości mieszczą się między $63{,}0$
+a $65{,}3$.
+
+\paragraph{Prawdopodobieństwo mutacji.} Przy $p_m=0{,}005$ (średnio mniej niż
+jeden zmieniony bit na osobnika) pojawia się przebieg utykający w minimum
+lokalnym (najgorszy wynik $352{,}7$, $90\,\%$ bez kolizji). W zakresie
+$0{,}01$--$0{,}08$ różnice są małe w porównaniu z rozrzutem między ziarnami.
+
+\paragraph{Liczba bitów.} Dla $m=8$ rozdzielczość jest czterokrotnie gorsza i
+mediana rośnie nieznacznie ($64{,}44$ wobec $64{,}10$).
+
+\paragraph{Wielkość populacji} w zakresie $50$--$200$ prawie nie zmienia mediany;
+$N=50$ daje nieco większy rozrzut (std $0{,}59$), ale działa około dwa razy
+szybciej od bazowej konfiguracji.
+
+\paragraph{Elitaryzm} ma największy wpływ. Bez elity (\texttt{elite}=0) mediana
+rośnie do $74{,}4$, bo najlepsze rozwiązanie łatwo zniszczyć negacją starszego
+bitu.
+
+\paragraph{Krzyżowanie.} Wyłączenie krzyżowania ($p_c=0$) nie pogarsza wyników na
+tej mapie (mediana $63{,}99$ wobec $64{,}10$). O skuteczności decydują tu mutacja
+i selekcja z elitą. Wcześniejsza wersja z krzyżowaniem jednopunktowym dawała
+podobne wyniki (tab.~\ref{tab:krzyz}); krzyżowanie na bitach skleja geny bez
+względu na ich położenie na mapie.
+
+\paragraph{Kara za kolizję.} Dla $\lambda=10$ tylko $83{,}3\,\%$ przebiegów daje
+ścieżkę bez kolizji: przy zbyt małej karze opłaca się przeciąć fragment ściany,
+więc optimum funkcji celu nie musi być ścieżką dopuszczalną.
+
+\subsection{Porównanie z rozwiązaniem optymalnym i metodą A*}
+
+Dla przeszkód wielokątnych najkrótsza ścieżka w przestrzeni ciągłej jest
+łamaną o wierzchołkach w wypukłych narożnikach przeszkód. Można ją więc
+wyznaczyć dokładnie: budujemy \emph{graf widoczności} (start, cel i narożniki
+przeszkód; krawędź istnieje, gdy odcinek nie przechodzi przez wnętrze
+przeszkody) i szukamy w nim najkrótszej drogi algorytmem Dijkstry. Dla
+porównania z inną klasyczną metodą użyto też algorytmu A* na siatce komórek z
+8-sąsiedztwem (ruchy poziome, pionowe i ukośne). Obliczenia wykonuje skrypt
+\texttt{report/optimum.py}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Metoda & Długość ścieżki & Różnica względem optimum \\
+\midrule
+Graf widoczności + Dijkstra (optimum) & $62{,}16$ & -- \\
+AG, najlepszy wynik serii bazowej & $63{,}05$ & $+1{,}4\,\%$ \\
+AG, mediana serii bazowej & $64{,}10$ & $+3{,}1\,\%$ \\
+AG, pojedynczy przebieg (ziarno 1) & $64{,}01$ & $+3{,}0\,\%$ \\
+A*, siatka 8-sąsiedztwa & $67{,}60$ & $+8{,}8\,\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Porównanie długości ścieżek bezkolizyjnych.}
+\label{tab:opt}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.62\textwidth]{img/optimum.png}
+\caption{Ścieżka optymalna (graf widoczności), ścieżka AG (ziarno 1) i ścieżka A*
+na siatce.}
+\label{fig:opt}
+\end{figure}
+
+Optymalna ścieżka $(5{,}5;20{,}5)\to(15;28)\to(18;28)\to(30;12)\to(33;12)\to(55{,}5;20{,}5)$
+biegnie dokładnie po narożnikach ścian (rys.~\ref{fig:opt}). AG znalazł ten sam
+korytarz, a jego trasa jest dłuższa o $1{,}4$--$3{,}1\,\%$, ponieważ punkty
+pośrednie nie leżą idealnie w narożnikach. Ścieżka optymalna dotyka krawędzi
+przeszkody, więc $62{,}16$ jest kresem dolnym. A* jest deterministyczny i szybki,
+ale ruch tylko w 8 kierunkach daje trasę o $8{,}8\,\%$ dłuższą od optimum.
+
+%--------------------------------------------------------------------
+\subsection{Trudniejsze mapy}
+
+Przygotowano pięć dodatkowych map $60\times40$ (skrypty
+\texttt{report/make\_maps.py} i \texttt{make\_mazes.py}): \texttt{map2} -- slalom
+z czterech ścian (optimum wymaga 8 punktów, czyli całego limitu $k_{\max}$),
+\texttt{map3} -- trzy pełne ściany z otworami o szerokości 3 komórek,
+\texttt{map4} -- pułapka w kształcie U, \texttt{map5} i \texttt{map6} --
+labirynty $4\times3$ i $6\times4$ pola z pętlami, czyli z kilkoma możliwymi
+drogami. Na każdej wykonano po 30 uruchomień w konfiguracji bazowej ($N=100$,
+300 pokoleń, $k_{\max}=8$) i mocniejszej ($N=300$, 1000 pokoleń, $k_{\max}=16$).
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+ & & & \multicolumn{2}{c}{baza} & \multicolumn{3}{c}{mocniejsza} \\
+\cmidrule(lr){4-5}\cmidrule(l){6-8}
+Mapa & optimum & A* & bez kolizji & mediana & bez kolizji & mediana & najlepszy \\
+\midrule
+\texttt{map1} &  62,16 &  67,60 & 100\,\%  &  64,10 & 100\,\%  &  64,02 &  63,37 \\
+\texttt{map2} & 102,21 & 115,33 & 3,3\,\%  & 123,88 & 46,7\,\% & 117,01 & 114,06 \\
+\texttt{map3} &  83,98 &  92,40 & 10\,\%   &  88,58 & 46,7\,\% &  87,88 &  85,30 \\
+\texttt{map4} &  59,13 &  60,94 & 86,7\,\% &  59,24 & 100\,\%  &  59,16 &  59,13 \\
+\texttt{map5} &  75,01 &  79,98 & 100\,\%  &  76,43 & 100\,\%  &  76,27 &  75,73 \\
+\texttt{map6} & 101,36 & 111,60 & 3,3\,\%  & 109,03 & 3,3\,\%  & 104,89 & 104,89 \\
+\bottomrule
+\end{tabular}
+\caption{Wyniki na sześciu mapach. Mediana i najlepszy wynik dotyczą tylko
+przebiegów bez kolizji.}
+\label{tab:mapy}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.86\textwidth]{img/maps.png}
+\caption{Ścieżki optymalne i najlepsze ścieżki AG (konfiguracja mocniejsza).}
+\label{fig:maps}
+\end{figure}
+
+O trudności decyduje liczba przeszkód, które trzeba ominąć \emph{jednocześnie}.
+Na \texttt{map2}, \texttt{map3} i \texttt{map6} ścieżka częściowo poprawna jest
+niewiele lepsza od błędnej w oczach ruletki, a właściwy układ punktów musi
+powstać w całości. Mocniejsza konfiguracja pomaga na \texttt{map2} i
+\texttt{map3}, ale nie na \texttt{map6}, gdzie w obu przypadkach udał się tylko
+jeden przebieg z 30. Labirynt \texttt{map5} jest mimo kilku dróg łatwy, bo
+wystarczają cztery punkty; pułapka z \texttt{map4} -- tylko dwa. Na labiryntach
+AG nie jest gorszy od A* tylko wtedy, gdy przebieg się uda; A* znajduje drogę
+zawsze.
+
+\paragraph{Porównanie z kodowaniem zmiennopozycyjnym.} Wcześniejsza wersja
+programu używała genów rzeczywistych i mutacji gaussowskiej
+($p_m=0{,}1$, $\sigma=2$). Odsetek przebiegów bez kolizji w konfiguracji
+bazowej przedstawia tabela~\ref{tab:kodowanie}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Kodowanie & \texttt{map1} & \texttt{map2} & \texttt{map3} & \texttt{map4} \\
+\midrule
+zmiennopozycyjne & 83,3\,\% & 0\,\%   & 0\,\%  & 83,3\,\% \\
+Graya            & 100\,\%  & 3,3\,\% & 10\,\% & 86,7\,\% \\
+\bottomrule
+\end{tabular}
+\caption{Odsetek przebiegów bez kolizji (30 uruchomień) dla obu kodowań.}
+\label{tab:kodowanie}
+\end{table}
+
+Kodowanie Graya dało nie gorsze wyniki na wszystkich czterech mapach.
+Prawdopodobną przyczyną są skoki wywoływane negacją starszych bitów, które
+pozwalają opuścić minimum lokalne; mutacja gaussowska zmienia położenie punktu
+tylko o kilka komórek. Zmieniono jednocześnie kodowanie, mutację i krzyżowanie,
+więc porównanie nie rozdziela ich wpływu.
+
+\paragraph{Porównanie krzyżowania jedno- i dwupunktowego} (oba z kodem Graya)
+przedstawia tabela~\ref{tab:krzyz}.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Konfiguracja & krzyżowanie & \texttt{map1} & \texttt{map2} & \texttt{map3} & \texttt{map4} \\
+\midrule
+bazowa     & jednopunktowe & 100\,\% & 3,3\,\%  & 16,7\,\% & 96,7\,\% \\
+bazowa     & dwupunktowe   & 100\,\% & 3,3\,\%  & 10\,\%   & 86,7\,\% \\
+mocniejsza & jednopunktowe & 100\,\% & 60\,\%   & 40\,\%   & 100\,\%  \\
+mocniejsza & dwupunktowe   & 100\,\% & 46,7\,\% & 46,7\,\% & 100\,\%  \\
+\bottomrule
+\end{tabular}
+\caption{Odsetek przebiegów bez kolizji (30 uruchomień).}
+\label{tab:krzyz}
+\end{table}
+
+Krzyżowanie dwupunktowe nie poprawiło wyników. Różnice są na poziomie kilku
+przebiegów z 30, więc nie można też stwierdzić, że jest wyraźnie gorsze.
+
+\subsection{Ograniczenia wyników}
+
+\begin{itemize}
+  \item Analizę parametrów wykonano tylko na \texttt{map1}; na trudniejszych
+        mapach wpływ parametrów może być inny.
+  \item Seria 30 przebiegów daje ograniczoną dokładność; nie przeprowadzono
+        testów istotności statystycznej, więc małe różnice (np. między różnymi
+        $p_m$) uznajemy za nierozstrzygnięte.
+  \item Parametry zmieniano pojedynczo względem konfiguracji bazowej, nie
+        badano interakcji między nimi.
+  \item Kolizje sprawdza się przez próbkowanie co $0{,}1$ komórki, więc ścieżka
+        może minimalnie ściąć narożnik i wypaść o ułamek poniżej optimum.
+\end{itemize}
+
+%--------------------------------------------------------------------
+\section{Wnioski}
+
+\begin{enumerate}
+  \item AG z kodowaniem Graya i chromosomem o zmiennej długości znajduje na
+        \texttt{map1} ścieżkę bez kolizji we wszystkich 30 przebiegach; mediana
+        jest o $3\,\%$ dłuższa od optimum i krótsza niż ścieżka z A* na siatce.
+  \item Funkcja celu oparta na \emph{długości} fragmentów w przeszkodach daje
+        ciągłą miarę błędu; kara musi być dostatecznie duża ($\lambda=100$ działa,
+        przy $\lambda=10$ część rozwiązań przecina ściany).
+  \item Na \texttt{map1} największy wpływ miał elitaryzm. Liczebność populacji,
+        liczba bitów i $p_m$ w zakresie $0{,}01$--$0{,}08$ miały wpływ niewielki.
+  \item Krzyżowanie wnosi tu mało: bez niego wyniki na \texttt{map1} są takie
+        same, a dwupunktowe nie okazało się lepsze od jednopunktowego.
+  \item Na mapach z wieloma kolejnymi przeszkodami algorytm jest zawodny
+        (\texttt{map2} i \texttt{map3}: $46{,}7\,\%$, \texttt{map6}: $3{,}3\,\%$
+        nawet w mocniejszej konfiguracji).
+\end{enumerate}
+
+\paragraph{Możliwe rozszerzenia.} Krzyżowanie przestrzenne (cięcie obu ścieżek w
+tym samym miejscu mapy), selekcja turniejowa lub rangowa zamiast ruletki,
+niszowanie utrzymujące kilka alternatywnych korytarzy, adaptacyjna kara za
+kolizje i wygładzanie ścieżki po zakończeniu algorytmu.
+
+%--------------------------------------------------------------------
+\begin{thebibliography}{9}
+\bibitem{wyklad} T.~Białaszewski, \emph{Algorytmy genetyczne (AG)}, materiały do wykładu, 2026 (plik \texttt{AG\_wyklad\_2026.pdf}).
+\bibitem{goldberg} D.~E.~Goldberg, \emph{Genetic Algorithms in Search, Optimization, and Machine Learning}, Addison-Wesley, 1989.
+\bibitem{michalewicz} Z.~Michalewicz, \emph{Genetic Algorithms + Data Structures = Evolution Programs}, Springer, 1996.
+\end{thebibliography}
+
+\end{document}

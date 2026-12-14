@@ -1,27 +1,67 @@
 #include "population.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <numeric>
+#include <stdexcept>
 
 // Parametry algorytmu sa w strukturze Parameters (inc/population.hpp).
+
+namespace {
+
+// kod binarny <-> kod Graya
+std::uint64_t to_gray(std::uint64_t n) { return n ^ (n >> 1); }
+
+std::uint64_t from_gray(std::uint64_t g) {
+    for (std::uint64_t shift = g >> 1; shift != 0; shift >>= 1) g ^= shift;
+    return g;
+}
+
+} // namespace
 
 Population::Population(int max_point, std::vector<Point> &path, const Map &m, unsigned seed,
                        const Parameters &p)
 : max_path(max_point), robot_path(path), map(m), params(p), gen(seed){
 
-    // populacja poczatkowa: losowa liczba losowych punktow na mapie
+    if (params.bits < 1 || params.bits > 30)
+        throw std::invalid_argument("bits musi byc z zakresu 1..30");
+
+    // populacja poczatkowa: losowa liczba genow o losowych bitach
+    std::uniform_int_distribution<Gene> random_bits(0, (Gene(1) << (2 * params.bits)) - 1);
     for (int i = 0; i < params.pop_size; i++){
-        std::vector<Point> individual;
-        int path_size = random_gen(max_path);
-        for (int j = 0; j < path_size; j++){
-            Point pt;
-            pt.xp = random_real(0, map.get_width());
-            pt.yp = random_real(0, map.get_height());
-            individual.push_back(pt);
-        }
+        Chromosome individual(random_gen(max_path));
+        for (Gene &g : individual) g = random_bits(gen);
         population.push_back(individual);
     }
     evaluate(population, goal_values, fitness);
+}
+
+Point Population::decode(Gene gene) const
+// x = xmin + (xmax - xmin) / (2^bits - 1) * liczba;  xmin = 0, xmax = szerokosc
+{
+    const double eps = 1e-6;                              // prawy brzeg mapy to juz przeszkoda
+    const Gene max_int = (Gene(1) << params.bits) - 1;
+    const Gene ix = from_gray(gene >> params.bits);
+    const Gene iy = from_gray(gene & max_int);
+    return Point((map.get_width() - eps) * ix / max_int,
+                 (map.get_height() - eps) * iy / max_int);
+}
+
+Gene Population::encode(const Point &pt) const {
+    const double eps = 1e-6;
+    const Gene max_int = (Gene(1) << params.bits) - 1;
+    auto quantize = [&](double v, double range){
+        double t = std::clamp(v / (range - eps), 0.0, 1.0);
+        return static_cast<Gene>(std::llround(t * max_int));
+    };
+    return (to_gray(quantize(pt.xp, map.get_width())) << params.bits)
+           | to_gray(quantize(pt.yp, map.get_height()));
+}
+
+std::vector<Point> Population::decode_all(const Chromosome &individual) const {
+    std::vector<Point> points;
+    for (Gene g : individual) points.push_back(decode(g));
+    return points;
 }
 
 int Population::random_gen(int max){
@@ -34,15 +74,15 @@ double Population::random_real(double min, double max){
     return dist(gen);
 }
 
-std::vector<Point> Population::full_path(const std::vector<Point> &individual) const {
+std::vector<Point> Population::full_path(const Chromosome &individual) const {
     std::vector<Point> path;
     path.push_back(robot_path.front());                       // start
-    path.insert(path.end(), individual.begin(), individual.end());
+    for (Gene g : individual) path.push_back(decode(g));      // fenotyp
     path.push_back(robot_path.back());                        // cel
     return path;
 }
 
-void Population::evaluate(const std::vector<std::vector<Point>> &group,
+void Population::evaluate(const std::vector<Chromosome> &group,
                           std::vector<double> &values, std::vector<double> &fit)
 // funkcja celu -> stopien przystosowania
 {
@@ -58,12 +98,12 @@ void Population::evaluate(const std::vector<std::vector<Point>> &group,
     }
 }
 
-std::vector<std::vector<Point>> Population::selection() {
+std::vector<Chromosome> Population::selection() {
     // selekcja ruletkowa: osobnik i jest wybierany z prawdopodobienstwem
     // fitness[i] / suma(fitness)
     double total = std::accumulate(fitness.begin(), fitness.end(), 0.0);
 
-    std::vector<std::vector<Point>> parents;
+    std::vector<Chromosome> parents;
     for (int n = 0; n < params.pop_size; n++){
         double r = random_real(0, total);
         double cumulative = 0;
@@ -80,52 +120,73 @@ std::vector<std::vector<Point>> Population::selection() {
     return parents;
 }
 
-void Population::crossover(const std::vector<Point> &parent1, const std::vector<Point> &parent2,
-                           std::vector<Point> &child1, std::vector<Point> &child2)
-// krzyzowanie jednopunktowe z osobnym punktem ciecia w kazdym rodzicu
-// (rodzice maja rozna dlugosc, wiec dzieci tez moga miec inna dlugosc)
+void Population::crossover(const Chromosome &parent1, const Chromosome &parent2,
+                           Chromosome &child1, Chromosome &child2)
+// krzyzowanie dwupunktowe na lancuchu bitow: rodzice wymieniaja srodkowy
+// fragment. Punkt ciecia = (numer genu, bit): numery genow losowane osobno w
+// kazdym rodzicu (rozne dlugosci), bity wspolne, dzieki czemu potomek ma
+// calkowita liczbe genow
 {
-    int cut1 = random_gen(parent1.size());
-    int cut2 = random_gen(parent2.size());
+    const int len = 2 * params.bits;                       // bitow w genie
+    const int n1 = parent1.size(), n2 = parent2.size();
+    int g1 = random_gen(n1), g2 = random_gen(n1);          // geny ciecia w rodzicu 1
+    int h1 = random_gen(n2), h2 = random_gen(n2);          // geny ciecia w rodzicu 2
+    if (g1 > g2) std::swap(g1, g2);
+    if (h1 > h2) std::swap(h1, h2);
 
-    child1.assign(parent1.begin(), parent1.begin() + cut1);
-    child1.insert(child1.end(), parent2.begin() + cut2, parent2.end());
+    // bit wewnatrz genu; za ostatnim genem mozna ciac tylko na granicy
+    int b1 = (g1 < n1 && h1 < n2) ? random_gen(len - 1) : 0;
+    int b2 = (g2 < n1 && h2 < n2) ? random_gen(len - 1) : 0;
+    if ((g1 == g2 || h1 == h2) && b1 > b2) b1 = b2;        // poczatek nie za koncem
 
-    child2.assign(parent2.begin(), parent2.begin() + cut2);
-    child2.insert(child2.end(), parent1.begin() + cut1, parent1.end());
+    auto to_bits = [len](const Chromosome &c){
+        std::vector<bool> bits;
+        for (Gene g : c)
+            for (int k = len - 1; k >= 0; k--) bits.push_back((g >> k) & 1);
+        return bits;
+    };
+    auto to_genes = [len, this](const std::vector<bool> &bits){
+        Chromosome c(bits.size() / len, 0);
+        for (size_t i = 0; i < c.size() * len; i++)
+            c[i / len] = (c[i / len] << 1) | (bits[i] ? 1 : 0);
+        if ((int)c.size() > max_path) c.resize(max_path);  // limit dlugosci
+        return c;
+    };
+    // a[0, p) + b[r, t) + a[q, koniec)
+    auto splice = [](const std::vector<bool> &a, int p, int q,
+                     const std::vector<bool> &b, int r, int t){
+        std::vector<bool> out(a.begin(), a.begin() + p);
+        out.insert(out.end(), b.begin() + r, b.begin() + t);
+        out.insert(out.end(), a.begin() + q, a.end());
+        return out;
+    };
 
-    if ((int)child1.size() > max_path) child1.resize(max_path);
-    if ((int)child2.size() > max_path) child2.resize(max_path);
+    const std::vector<bool> x = to_bits(parent1), y = to_bits(parent2);
+    const int p1 = g1 * len + b1, q1 = g2 * len + b2;
+    const int p2 = h1 * len + b1, q2 = h2 * len + b2;
+    child1 = to_genes(splice(x, p1, q1, y, p2, q2));
+    child2 = to_genes(splice(y, p2, q2, x, p1, q1));
 }
 
-void Population::clamp_to_map(Point &pt) const {
-    const double eps = 1e-6;
-    pt.xp = std::clamp(pt.xp, 0.0, map.get_width() - eps);
-    pt.yp = std::clamp(pt.yp, 0.0, map.get_height() - eps);
-}
-
-void Population::mutation(std::vector<Point> &individual)
-// mutacja genetyczna: kazdy gen (punkt) z prawdopodobienstwem params.mutation_prob
-// przesuwamy o szum gaussowski; dodatkowo rzadko dodajemy lub usuwamy punkt,
+void Population::mutation(Chromosome &individual)
+// mutacja genotypowa: kazdy bit z prawdopodobienstwem params.mutation_prob
+// jest negowany; dodatkowo rzadko dodajemy lub usuwamy gen (punkt),
 // zeby zmieniala sie tez dlugosc chromosomu
 {
-    std::normal_distribution<> noise(0.0, params.mutation_sigma);
-    for (Point &pt : individual){
-        if (random_real(0, 1) < params.mutation_prob){
-            pt.xp += noise(gen);
-            pt.yp += noise(gen);
-            clamp_to_map(pt);
+    for (Gene &g : individual){
+        for (int k = 0; k < 2 * params.bits; k++){
+            if (random_real(0, 1) < params.mutation_prob) g ^= Gene(1) << k;
         }
     }
 
     if ((int)individual.size() < max_path && random_real(0, 1) < params.insert_prob){
         // nowy punkt w poblizu srodka losowego odcinka sciezki
+        std::normal_distribution<> noise(0.0, params.insert_sigma);
         std::vector<Point> path = full_path(individual);
         int k = random_gen(path.size() - 2);                  // odcinek path[k] -> path[k+1]
         Point pt((path[k].xp + path[k + 1].xp) / 2 + noise(gen),
                  (path[k].yp + path[k + 1].yp) / 2 + noise(gen));
-        clamp_to_map(pt);
-        individual.insert(individual.begin() + k, pt);
+        individual.insert(individual.begin() + k, encode(pt));
     }
 
     if (!individual.empty() && random_real(0, 1) < params.delete_prob){
@@ -133,13 +194,13 @@ void Population::mutation(std::vector<Point> &individual)
     }
 }
 
-std::vector<std::vector<Point>> Population::genetic_operations(const std::vector<std::vector<Point>> &parents)
+std::vector<Chromosome> Population::genetic_operations(const std::vector<Chromosome> &parents)
 // pula rodzicielska -> potomkowie (krzyzowanie kolejnych par, potem mutacja)
 {
-    std::vector<std::vector<Point>> offspring;
+    std::vector<Chromosome> offspring;
     for (size_t i = 0; i + 1 < parents.size(); i += 2){
-        std::vector<Point> child1 = parents[i];
-        std::vector<Point> child2 = parents[i + 1];
+        Chromosome child1 = parents[i];
+        Chromosome child2 = parents[i + 1];
         if (random_real(0, 1) < params.crossover_prob)
             crossover(parents[i], parents[i + 1], child1, child2);
         offspring.push_back(child1);
@@ -151,7 +212,7 @@ std::vector<std::vector<Point>> Population::genetic_operations(const std::vector
     return offspring;
 }
 
-void Population::replacement(std::vector<std::vector<Point>> &offspring)
+void Population::replacement(std::vector<Chromosome> &offspring)
 // podstawienie: potomkowie zastepuja populacje, ale params.elite najlepszych
 // osobnikow starej populacji zastepuje najgorszych potomkow (elitaryzm)
 {
@@ -181,8 +242,8 @@ void Population::replacement(std::vector<std::vector<Point>> &offspring)
 }
 
 void Population::next_generation(){
-    std::vector<std::vector<Point>> parents = selection();
-    std::vector<std::vector<Point>> offspring = genetic_operations(parents);
+    std::vector<Chromosome> parents = selection();
+    std::vector<Chromosome> offspring = genetic_operations(parents);
     replacement(offspring);
 }
 
@@ -205,7 +266,11 @@ double Population::best_collision() const {
     return goal.collision();
 }
 
-const std::vector<std::vector<Point>> &Population::get_population() const { return population; }
+std::vector<std::vector<Point>> Population::get_population() const {
+    std::vector<std::vector<Point>> decoded;
+    for (const Chromosome &c : population) decoded.push_back(decode_all(c));
+    return decoded;
+}
 const std::vector<double> &Population::get_goal_values() const { return goal_values; }
 const std::vector<double> &Population::get_fitness() const { return fitness; }
 const Parameters &Population::get_parameters() const { return params; }
